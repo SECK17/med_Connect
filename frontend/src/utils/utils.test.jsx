@@ -81,3 +81,13 @@ describe("Messages non lus", () => {
     window.removeEventListener(EVENEMENT_ERREUR, recu);
   });
 });
+
+describe("Taille des fichiers envoyés", async () => {
+  const { erreurTailleFichier, FICHIER_MAX_MO } = await import("./fichiers-taille.js");
+  test("refuse un fichier au-dessus de la limite, accepte en dessous", () => {
+    const octets = FICHIER_MAX_MO * 1024 * 1024;
+    expect(erreurTailleFichier({ size: octets + 1 })).toMatch(new RegExp(`${FICHIER_MAX_MO} Mo maximum`));
+    expect(erreurTailleFichier({ size: octets })).toBeNull();
+    expect(erreurTailleFichier(null)).toBeNull();
+  });
+});

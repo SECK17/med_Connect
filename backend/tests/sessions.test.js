@@ -152,22 +152,13 @@ describe('Déconnexion', () => {
     assert.equal((await refresh(session.cookie)).status, 401);
   });
 
-  test('un socket ne peut plus se connecter avec un jeton révoqué', async () => {
-    const { io: client } = require('socket.io-client');
-    const { server } = h.charger();
-    await new Promise(r => server.listen(0, r));
-    try {
-      await h.creerUtilisateur('patient', { email: 'l5@t.sn' });
-      const { token } = await connexion('l5@t.sn');
-      await request(app).post('/api/auth/logout-all').set('Authorization', `Bearer ${token}`);
-      const res = await new Promise((resolve) => {
-        const s = client(`http://localhost:${server.address().port}`, { auth: { token }, reconnection: false, transports: ['websocket'] });
-        s.on('connect', () => { s.close(); resolve('connecté'); });
-        s.on('connect_error', (e) => { s.close(); resolve(e.message); });
-      });
-      assert.equal(res, 'TOKEN_REVOQUE');
-    } finally {
-      await new Promise(r => server.close(r));
-    }
+  test('la messagerie refuse un jeton révoqué', async () => {
+    await h.creerUtilisateur('patient', { email: 'l5@t.sn' });
+    const autre = await h.creerUtilisateur('medecin');
+    const { token } = await connexion('l5@t.sn');
+    await request(app).post('/api/auth/logout-all').set('Authorization', `Bearer ${token}`);
+    const res = await request(app).post('/api/messages').set('Authorization', `Bearer ${token}`)
+      .send({ destinataire_id: autre.user.id, contenu: 'après déconnexion' });
+    assert.equal(res.status, 401);
   });
 });

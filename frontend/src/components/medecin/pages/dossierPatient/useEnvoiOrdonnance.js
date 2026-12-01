@@ -1,6 +1,7 @@
 // Envoi d'une ordonnance en photo ou PDF pour le patient sélectionné.
 import { useState } from "react";
 import { API } from "./constantes.js";
+import { erreurTailleFichier } from "../../../../utils/fichiers-taille.js";
 
 export default function useEnvoiOrdonnance({ showToast, selected, token, loadOrdonnances }) {
   // Upload ordonnance
@@ -22,6 +23,8 @@ export default function useEnvoiOrdonnance({ showToast, selected, token, loadOrd
 
   const submitOrd = async () => {
     if (!ordFile) return showToast("Sélectionnez une photo", "error");
+    const t = erreurTailleFichier(ordFile);
+    if (t) return showToast(t, "error");
     setSavingOrd(true);
     try {
       const fd = new FormData();

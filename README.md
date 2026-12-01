@@ -20,8 +20,8 @@ confirmation ou de l'annulation.
 
 ## Technologies
 
-- **Frontend** : React 18, Vite, Tailwind CSS, React Router, Leaflet (cartes), Recharts, Socket.io client
-- **Backend** : Node.js, Express 5, Sequelize 6, Socket.io, JWT, Zod (validation), Umzug (migrations), Nodemailer, Web Push
+- **Frontend** : React 18, Vite, Tailwind CSS, React Router, Leaflet (cartes), Recharts
+- **Backend** : Node.js, Express 5, Sequelize 6, JWT, Zod (validation), Umzug (migrations), Nodemailer, Web Push
 - **Base de données** : PostgreSQL
 - **Déploiement** : Docker Compose (PostgreSQL + API + nginx)
 
@@ -35,6 +35,11 @@ docker compose up -d --build
 Le site est ensuite sur **http://localhost:8080**. Créez le premier administrateur sur
 `/create-admin` avec votre `ADMIN_CODE`. Sauvegardes, HTTPS et reprise d'une base
 existante : voir [DOCKER.md](DOCKER.md).
+
+### Mise en ligne avec Vercel et Supabase
+
+Le site et l'API sont servis par Vercel, et la base et les fichiers sont chez Supabase.
+Étapes, variables et limites : voir [DEPLOIEMENT-VERCEL.md](DEPLOIEMENT-VERCEL.md).
 
 ## Installation pour le développement
 
@@ -103,23 +108,27 @@ est commentée dans [backend/.env.example](backend/.env.example).
 med_Connect/
 ├── docker-compose.yml        Lancement complet (base + API + site)
 ├── DOCKER.md                 Guide Docker
+├── DEPLOIEMENT-VERCEL.md     Mise en ligne avec Vercel + Supabase
+├── vercel.json               Construction, redirections et tâche planifiée Vercel
+├── api/index.js              Fonction Vercel : sert l'API Express (backend/src/app.js)
 ├── backend/
-│   ├── server.js             Assemblage : middlewares globaux, routes, limites anti brute-force, démarrage
+│   ├── server.js             Démarrage du serveur classique (développement, Docker)
 │   ├── migrations/           Migrations du schéma (voir migrations/README.md)
 │   ├── scripts/migrate.js    Commandes npm run migrate…
+│   ├── scripts/deployer.js   Préparation au déploiement Vercel (secrets, migrations, RLS, stockage)
 │   ├── src/
-│   │   ├── config/db.js      Connexion Sequelize
+│   │   ├── app.js            Application Express : middlewares globaux, routes, limites anti brute-force
+│   │   ├── config/db.js      Connexion Sequelize (DATABASE_URL + SSL pour Supabase, ou DB_*)
 │   │   ├── models/           Modèles Sequelize et relations (index.js)
 │   │   ├── routes/           URL + middlewares (authentification, droits, validation, journal) de chaque domaine
 │   │   ├── controllers/      Logique de chaque route (un contrôleur par domaine)
-│   │   ├── sockets/          Messagerie en temps réel (Socket.io)
 │   │   ├── middleware/       Authentification, règles d'accès, journal, upload
 │   │   ├── validation/       Schémas Zod de toutes les données reçues
-│   │   ├── services/         Sessions (jetons), emails, notifications push
+│   │   ├── services/         Sessions (jetons), emails, notifications push, stockage des fichiers (disque ou Supabase)
 │   │   ├── db/               Migrations (Umzug), contrôle modèles ↔ base, données de départ
 │   │   └── utils/            Pagination
 │   ├── tests/                Tests d'intégration (node:test + supertest)
-│   └── uploads/              Fichiers envoyés (non versionnés, jamais publics)
+│   └── uploads/              Fichiers envoyés en local et avec Docker (non versionnés, jamais publics)
 └── frontend/
     ├── nginx.conf            Configuration du conteneur
     └── src/
@@ -165,8 +174,10 @@ Toutes les routes sont sous `/api` et, sauf l'authentification, exigent l'en-tê
   les en-têtes `X-Total-Count` et `X-Total-Pages`. L'historique d'une conversation se
   charge par blocs (`?before=<id>`), et l'en-tête `X-Has-More` indique s'il reste des
   messages plus anciens.
-- La messagerie temps réel passe par Socket.io : le jeton est envoyé dans `auth.token` à la
-  connexion.
+- La messagerie passe par des requêtes HTTP (`POST /api/messages`, `PATCH` et `DELETE
+  /api/messages/:id`). La conversation ouverte redemande ses derniers messages toutes les
+  3 secondes, et la liste des conversations toutes les 10 secondes (pas de connexion
+  permanente : Vercel n'en permet pas).
 
 ### Ajouter une route
 

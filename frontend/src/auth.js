@@ -7,7 +7,7 @@
 //
 // Ce module, installé une fois au démarrage (main.jsx) :
 //  1. intercepte fetch : si l'API répond 401, il renouvelle la session puis rejoue la requête ;
-//  2. renouvelle le jeton peu avant son expiration (liens de fichiers, socket du chat) ;
+//  2. renouvelle le jeton peu avant son expiration (liens de fichiers) ;
 //  3. au chargement d'un onglet sans jeton, tente de reprendre la session via le cookie ;
 //  4. fournit deconnexion() qui révoque la session côté serveur.
 import { API_URL } from "./config.js";

@@ -43,10 +43,10 @@ const creerBaseSiAbsente = async () => {
 let ctx = null;
 const charger = () => {
   if (!ctx) {
-    const { app, server, io, rateLimit, seedHopitaux } = require('../server');
+    const { app, server, rateLimit, seedHopitaux } = require('../server');
     const models = require('../src/models');
     const emailService = require('../src/services/emailService');
-    ctx = { app, server, io, rateLimit, seedHopitaux, models, outbox: emailService.outbox };
+    ctx = { app, server, rateLimit, seedHopitaux, models, outbox: emailService.outbox };
   }
   return ctx;
 };
@@ -62,10 +62,9 @@ const reinitialiserBase = async () => {
   await seedHopitaux();
 };
 
-/** Ferme proprement la base et Socket.io en fin de fichier de test. */
+/** Ferme proprement la base en fin de fichier de test. */
 const fermer = async () => {
   if (!ctx) return;
-  ctx.io.close();
   await ctx.models.sequelize.close();
 };
 

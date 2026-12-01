@@ -9,13 +9,16 @@
     "migrate": "node scripts/migrate.js up",
     "migrate:statut": "node scripts/migrate.js statut",
     "migrate:annuler": "node scripts/migrate.js annuler",
-    "migration:creer": "node scripts/migrate.js creer"
+    "migration:creer": "node scripts/migrate.js creer",
+    "deployer": "node scripts/deployer.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "description": "",
   "dependencies": {
+    "@supabase/supabase-js": "^2.119.2",
+    "@vercel/functions": "^3.12.0",
     "bcryptjs": "^3.0.3",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
@@ -28,14 +31,12 @@
     "pg": "^8.22.0",
     "pg-hstore": "^2.3.4",
     "sequelize": "^6.37.8",
-    "socket.io": "^4.8.3",
     "umzug": "^3.8.3",
     "web-push": "^3.6.7",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "nodemon": "^3.1.14",
-    "socket.io-client": "^4.8.4",
     "supertest": "^7.3.2"
   }
 }

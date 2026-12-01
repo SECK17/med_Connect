@@ -18,7 +18,8 @@ const REGLES = [
 
 /** Renvoie { erreurs, avertissements } pour l'environnement donné (sans rien afficher). */
 const analyserSecrets = (env = process.env) => {
-  const production = env.NODE_ENV === 'production';
+  // Sur Vercel, la mise en ligne de production compte comme production même sans NODE_ENV
+  const production = env.NODE_ENV === 'production' || env.VERCEL_ENV === 'production';
   const erreurs = [];
   const avertissements = [];
 

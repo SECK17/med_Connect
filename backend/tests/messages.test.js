@@ -1,17 +1,14 @@
-// tests/messages.test.js — chat : authentification du socket, conversations, historique paginé
+// tests/messages.test.js — messagerie : envoi, modification et suppression par HTTP, conversations, historique paginé
 const h = require('./helpers');
 const { test, describe, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const request = require('supertest');
-const { io: client } = require('socket.io-client');
 
-let app, server, url, awa, moussa, drFall;
+let app, awa, moussa, drFall;
 
 before(async () => {
   await h.reinitialiserBase();
-  ({ app, server } = h.charger());
-  await new Promise(r => server.listen(0, r)); // port libre aléatoire
-  url = `http://localhost:${server.address().port}`;
+  ({ app } = h.charger());
 
   awa    = await h.creerUtilisateur('patient', { nom: 'Awa' });
   moussa = await h.creerUtilisateur('donneur', { nom: 'Moussa' });
@@ -31,46 +28,57 @@ before(async () => {
   }));
   await Message.create({ expediteur_id: drFall.user.id, destinataire_id: awa.user.id, contenu: 'Bonjour du docteur' });
 });
-after(async () => {
-  await new Promise(r => server.close(r));
-  await h.fermer();
-});
+after(h.fermer);
 
 const get = (u, qui) => request(app).get(u).set('Authorization', `Bearer ${qui.token}`);
 
-const connecter = (auth) => new Promise((resolve) => {
-  const s = client(url, { auth, reconnection: false, transports: ['websocket'] });
-  s.on('connect', () => resolve({ ok: true, s }));
-  s.on('connect_error', (e) => { s.close(); resolve({ ok: false, message: e.message }); });
-});
+const envoyer = (qui, corps) =>
+  request(app).post('/api/messages').set('Authorization', `Bearer ${qui.token}`).send(corps);
+const agir = (methode, id, qui, corps = {}) =>
+  request(app)[methode](`/api/messages/${id}`).set('Authorization', `Bearer ${qui.token}`).send(corps);
 
-describe('Socket.io', () => {
-  test('connexion refusée sans jeton ou avec un faux jeton', async () => {
-    assert.equal((await connecter({})).ok, false);
-    assert.equal((await connecter({ token: 'faux' })).ok, false);
+describe('Envoi, modification, suppression', () => {
+  test('refusé sans jeton ou avec un faux jeton', async () => {
+    const corps = { destinataire_id: awa.user.id, contenu: 'x' };
+    assert.equal((await request(app).post('/api/messages').send(corps)).status, 401);
+    assert.equal((await request(app).post('/api/messages').set('Authorization', 'Bearer faux').send(corps)).status, 401);
   });
 
   test('l\'expéditeur vient du jeton : impossible d\'envoyer au nom d\'un autre', async () => {
-    const { ok, s } = await connecter({ token: moussa.token });
-    assert.ok(ok);
     // Moussa prétend être le Dr Fall
-    s.emit('send_message', { expediteur_id: drFall.user.id, destinataire_id: awa.user.id, contenu: 'usurpation' });
-    await new Promise(r => setTimeout(r, 300));
-    s.close();
+    const res = await envoyer(moussa, { expediteur_id: drFall.user.id, destinataire_id: awa.user.id, contenu: 'usurpation' });
+    assert.equal(res.status, 201);
+    assert.equal(res.body.expediteur_id, moussa.user.id);
     const { Message } = h.charger().models;
     const msg = await Message.findOne({ where: { contenu: 'usurpation' } });
     assert.equal(msg.expediteur_id, moussa.user.id);
   });
 
-  test('impossible de supprimer le message de quelqu\'un d\'autre', async () => {
+  test('message vide, trop long, à soi-même ou à un inconnu : refusé', async () => {
+    assert.equal((await envoyer(moussa, { destinataire_id: awa.user.id, contenu: '   ' })).status, 400);
+    assert.equal((await envoyer(moussa, { destinataire_id: awa.user.id, contenu: 'x'.repeat(5001) })).status, 400);
+    assert.equal((await envoyer(moussa, { destinataire_id: moussa.user.id, contenu: 'moi' })).status, 400);
+    assert.equal((await envoyer(moussa, { destinataire_id: 999999, contenu: 'personne' })).status, 404);
+  });
+
+  test('impossible de modifier ou supprimer le message de quelqu\'un d\'autre', async () => {
     const { Message } = h.charger().models;
     const cible = await Message.findOne({ where: { contenu: 'Bonjour du docteur' } });
-    const { s } = await connecter({ token: moussa.token });
-    s.emit('delete_message', { message_id: cible.id, expediteur_id: drFall.user.id });
-    await new Promise(r => setTimeout(r, 300));
-    s.close();
+    assert.equal((await agir('delete', cible.id, moussa)).status, 403);
+    assert.equal((await agir('patch', cible.id, moussa, { contenu: 'piraté' })).status, 403);
     await cible.reload();
     assert.equal(cible.supprime, false);
+    assert.equal(cible.contenu, 'Bonjour du docteur');
+  });
+
+  test('l\'auteur modifie puis supprime son message ; un message supprimé ne se modifie plus', async () => {
+    const { body: msg } = await envoyer(drFall, { destinataire_id: moussa.user.id, contenu: 'Premier jet' });
+    const modif = await agir('patch', msg.id, drFall, { contenu: 'Version corrigée' });
+    assert.equal(modif.status, 200);
+    assert.equal(modif.body.contenu, 'Version corrigée');
+    assert.equal(modif.body.modifie, true);
+    assert.equal((await agir('delete', msg.id, drFall)).status, 200);
+    assert.equal((await agir('patch', msg.id, drFall, { contenu: 'encore' })).status, 400);
   });
 });
 

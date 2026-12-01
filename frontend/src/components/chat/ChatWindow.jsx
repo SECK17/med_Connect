@@ -1,15 +1,35 @@
 import { useState, useEffect, useRef } from "react";
 import { Send, ArrowLeft, Trash2, Pencil, Check, X } from "lucide-react";
-import { io } from "socket.io-client";
 import { API_URL } from "../../config.js";
-
-const SOCKET_URL = API_URL;
+import { signalerErreur } from "../../utils/erreurs.js";
+import { useInterrogation, fusionnerMessages } from "../../utils/interrogation.js";
 
 const COLORS = [
   "bg-blue-500","bg-emerald-500","bg-violet-500","bg-orange-500",
   "bg-rose-500","bg-teal-500","bg-amber-500","bg-indigo-500",
 ];
 const avatarColor = (id) => COLORS[(id || 0) % COLORS.length];
+
+// Délai entre deux demandes de nouveaux messages pendant qu'une conversation est ouverte
+const INTERVALLE_MS = 3000;
+const PAGE = 50;
+
+// Le jeton est relu à chaque appel : il est renouvelé toutes les 15 minutes (auth.js)
+const appeler = (chemin, options = {}) => fetch(`${API_URL}${chemin}`, {
+  ...options,
+  headers: {
+    Authorization: `Bearer ${sessionStorage.getItem("token")}`,
+    ...(options.body ? { "Content-Type": "application/json" } : {}),
+    ...options.headers,
+  },
+});
+
+/** Réponse JSON d'une requête qui doit réussir, sinon une erreur avec le message du serveur. */
+const reponseOk = async (res) => {
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.message || `Erreur ${res.status}`);
+  return data;
+};
 
 export default function ChatWindow({ meId, interlocuteur, onClose, onNewMessage }) {
   const [messages,    setMessages]    = useState([]);
@@ -20,14 +40,11 @@ export default function ChatWindow({ meId, interlocuteur, onClose, onNewMessage 
   const [editTexte,   setEditTexte]   = useState("");
   const [hasMore,     setHasMore]     = useState(false);
   const [loadingOld,  setLoadingOld]  = useState(false);
-  const socketRef = useRef(null);
+  const [envoi,       setEnvoi]       = useState(false);
   const bottomRef = useRef(null);
   const editRef   = useRef(null);
   const listRef   = useRef(null);
-  const skipScroll = useRef(false); // ne pas descendre en bas quand on charge des anciens messages
-  const token     = sessionStorage.getItem("token");
-
-  const PAGE = 50;
+  const dernierIdRef = useRef(null); // descendre en bas seulement quand un nouveau message arrive
 
   const chargerAnciens = async () => {
     if (!messages.length || loadingOld) return;
@@ -35,14 +52,10 @@ export default function ChatWindow({ meId, interlocuteur, onClose, onNewMessage 
     const el = listRef.current;
     const prevHeight = el?.scrollHeight || 0;
     try {
-      const res = await fetch(
-        `${SOCKET_URL}/api/messages/${interlocuteur.id}?limit=${PAGE}&before=${messages[0].id}`,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
+      const res = await appeler(`/api/messages/${interlocuteur.id}?limit=${PAGE}&before=${messages[0].id}`);
       const data = await res.json();
       setHasMore(res.headers.get("X-Has-More") === "true");
       if (Array.isArray(data) && data.length) {
-        skipScroll.current = true;
         setMessages(prev => [...data, ...prev]);
         // Conserver la position de lecture après l'ajout en haut
         requestAnimationFrame(() => {
@@ -58,35 +71,31 @@ export default function ChatWindow({ meId, interlocuteur, onClose, onNewMessage 
 
   useEffect(() => {
     if (!interlocuteur) return;
-
-    socketRef.current = io(SOCKET_URL, { auth: (cb) => cb({ token: sessionStorage.getItem("token") }) }); // jeton relu à chaque reconnexion
-    socketRef.current.emit("join_user", { userId: meId });
-    socketRef.current.emit("join_chat", { userId: meId, interlocuteurId: interlocuteur.id });
-
-    socketRef.current.on("message_received", (msg) => {
-      setMessages(prev => [...prev, msg]);
-    });
-
-    socketRef.current.on("message_deleted", ({ id }) => {
-      setMessages(prev => prev.map(m => m.id === id ? { ...m, supprime: true } : m));
-    });
-
-    socketRef.current.on("message_edited", ({ id, contenu }) => {
-      setMessages(prev => prev.map(m => m.id === id ? { ...m, contenu, modifie: true } : m));
-    });
-
-    fetch(`${SOCKET_URL}/api/messages/${interlocuteur.id}?limit=${PAGE}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
-      .then(r => { setHasMore(r.headers.get("X-Has-More") === "true"); return r.json(); })
-      .then(data => { setMessages(Array.isArray(data) ? data : []); setLoading(false); })
-      .catch(() => setLoading(false));
-
-    return () => { socketRef.current?.disconnect(); };
+    let annule = false;
+    dernierIdRef.current = null;
+    appeler(`/api/messages/${interlocuteur.id}?limit=${PAGE}`)
+      .then(r => { if (!annule) setHasMore(r.headers.get("X-Has-More") === "true"); return r.json(); })
+      .then(data => { if (!annule) { setMessages(Array.isArray(data) ? data : []); setLoading(false); } })
+      .catch(() => { if (!annule) setLoading(false); });
+    return () => { annule = true; };
   }, [interlocuteur?.id]);
 
+  // Nouveaux messages, modifications et suppressions de l'interlocuteur
+  useInterrogation(async () => {
+    try {
+      const res = await appeler(`/api/messages/${interlocuteur.id}?limit=${PAGE}`);
+      if (!res.ok) return;
+      const recents = await res.json();
+      if (Array.isArray(recents)) setMessages(prev => fusionnerMessages(prev, recents));
+    } catch {
+      /* réseau momentanément coupé : on réessaie au prochain tour */
+    }
+  }, INTERVALLE_MS, !!interlocuteur && !loading);
+
   useEffect(() => {
-    if (skipScroll.current) { skipScroll.current = false; return; }
+    const dernier = messages[messages.length - 1]?.id ?? null;
+    if (dernier === dernierIdRef.current) return;
+    dernierIdRef.current = dernier;
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
@@ -94,24 +103,35 @@ export default function ChatWindow({ meId, interlocuteur, onClose, onNewMessage 
     if (editingMsg) editRef.current?.focus();
   }, [editingMsg]);
 
-  const envoyer = () => {
+  const remplacer = (msg) => setMessages(prev => prev.map(m => m.id === msg.id ? msg : m));
+
+  const envoyer = async () => {
     const txt = texte.trim();
-    if (!txt || !socketRef.current) return;
-    socketRef.current.emit("send_message", {
-      expediteur_id:   meId,
-      destinataire_id: interlocuteur.id,
-      contenu: txt,
-    });
+    if (!txt || envoi) return;
+    setEnvoi(true);
     setTexte("");
-    onNewMessage?.();
+    try {
+      const msg = await reponseOk(await appeler("/api/messages", {
+        method: "POST",
+        body: JSON.stringify({ destinataire_id: interlocuteur.id, contenu: txt }),
+      }));
+      setMessages(prev => fusionnerMessages(prev, [msg]));
+      onNewMessage?.();
+    } catch (err) {
+      setTexte(txt); // le message n'est pas perdu : il reste dans la zone de saisie
+      signalerErreur(err, `Message non envoyé : ${err.message}`);
+    } finally {
+      setEnvoi(false);
+    }
   };
 
-  const supprimerMsg = (msg) => {
-    socketRef.current?.emit("delete_message", {
-      message_id:   msg.id,
-      expediteur_id: meId,
-    });
+  const supprimerMsg = async (msg) => {
     setHoveredId(null);
+    try {
+      remplacer(await reponseOk(await appeler(`/api/messages/${msg.id}`, { method: "DELETE" })));
+    } catch (err) {
+      signalerErreur(err, `Suppression impossible : ${err.message}`);
+    }
   };
 
   const demarrerEdit = (msg) => {
@@ -120,16 +140,20 @@ export default function ChatWindow({ meId, interlocuteur, onClose, onNewMessage 
     setHoveredId(null);
   };
 
-  const validerEdit = () => {
+  const validerEdit = async () => {
     const txt = editTexte.trim();
     if (!txt || !editingMsg) return;
-    socketRef.current?.emit("edit_message", {
-      message_id:    editingMsg.id,
-      expediteur_id: meId,
-      nouveau_contenu: txt,
-    });
+    const cible = editingMsg;
     setEditingMsg(null);
     setEditTexte("");
+    try {
+      remplacer(await reponseOk(await appeler(`/api/messages/${cible.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ contenu: txt }),
+      })));
+    } catch (err) {
+      signalerErreur(err, `Modification impossible : ${err.message}`);
+    }
   };
 
   const annulerEdit = () => { setEditingMsg(null); setEditTexte(""); };
@@ -303,7 +327,7 @@ export default function ChatWindow({ meId, interlocuteur, onClose, onNewMessage 
         />
         <button
           onClick={envoyer}
-          disabled={!texte.trim()}
+          disabled={!texte.trim() || envoi}
           className="w-10 h-10 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white rounded-full flex items-center justify-center transition-colors flex-shrink-0 shadow-md"
         >
           <Send size={15} />

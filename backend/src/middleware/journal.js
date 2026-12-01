@@ -12,6 +12,7 @@
 //   req.params[param], req.body.patient_id.
 // Les lectures qu'un patient fait de son propre dossier ne sont pas enregistrées (bruit).
 const JournalAcces = require('../models/JournalAcces');
+const { enArrierePlan } = require('../services/arrierePlan');
 
 const entier = (v) => {
   const n = parseInt(v, 10);
@@ -24,10 +25,10 @@ const tronquer = (s, n) => (s == null ? null : String(s).slice(0, n));
 const aJournaliser = (statut) => (statut >= 200 && statut < 300) || statut === 403;
 
 const ecrire = (entree) =>
-  JournalAcces.create(entree).catch((err) => {
+  enArrierePlan(JournalAcces.create(entree).catch((err) => {
     // Le journal ne doit jamais bloquer l'application, mais une panne doit se voir.
     console.error("[journal] écriture impossible :", err.message);
-  });
+  }));
 
 const journaliser = (ressource, action, { param = 'id' } = {}) => (req, res, next) => {
   // Les créations : on récupère l'id de la ressource créée dans la réponse JSON

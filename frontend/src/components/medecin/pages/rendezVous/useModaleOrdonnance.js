@@ -1,6 +1,7 @@
 // Fenêtre « Nouvelle ordonnance » : photo/PDF ou saisie des médicaments, envoi.
 import { useState } from "react";
 import { API_URL } from "../../../../config.js";
+import { erreurTailleFichier } from "../../../../utils/fichiers-taille.js";
 
 export default function useModaleOrdonnance({ showToast, token }) {
   /* ── Modal ordonnance ── */
@@ -33,6 +34,8 @@ export default function useModaleOrdonnance({ showToast, token }) {
 
   const submitPhotoPresc = async () => {
     if (!prescFile) return showToast("Sélectionnez une photo", "error");
+    const t = erreurTailleFichier(prescFile);
+    if (t) return showToast(t, "error");
     setSaving(true);
     try {
       const fd = new FormData();

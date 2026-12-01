@@ -1,0 +1,21 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "npm ci --include=dev --prefix frontend && npm ci --omit=dev --prefix backend",
+  "buildCommand": "npm run deployer --prefix backend && VITE_API_URL=/ VITE_FICHIER_MAX_MO=4 npm run build --prefix frontend",
+  "outputDirectory": "frontend/dist",
+  "regions": ["cdg1"],
+  "functions": {
+    "api/index.js": {
+      "maxDuration": 30,
+      "includeFiles": "backend/src/**"
+    }
+  },
+  "rewrites": [
+    { "source": "/api/:chemin*", "destination": "/api" },
+    { "source": "/uploads/:chemin*", "destination": "/api" },
+    { "source": "/:chemin*", "destination": "/index.html" }
+  ],
+  "crons": [
+    { "path": "/api/taches/quotidienne", "schedule": "0 3 * * *" }
+  ]
+}

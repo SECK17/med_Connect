@@ -4,6 +4,7 @@ import { Phone, Mail, Save, Pencil, Camera, Lock, CheckCircle2, AlertCircle, Loa
 import { API_URL } from "../../../config.js";
 import DeconnexionPartout from "../../DeconnexionPartout.jsx";
 import { signalerErreur } from "../../../utils/erreurs.js";
+import { erreurTailleFichier } from "../../../utils/fichiers-taille.js";
 import { ANNEE_MIN, ANNEE_MAX, DEFAULT } from "./profil/constantes.js";
 import InfosGenerales from "./profil/InfosGenerales";
 import InfosMedicales from "./profil/InfosMedicales";
@@ -131,6 +132,8 @@ export default function MedecinProfil() {
   const submitHopitalChange = async () => {
     if (!newHopital) return;
     if (!hopitalFile) return setError("Veuillez joindre un document justificatif.");
+    const t = erreurTailleFichier(hopitalFile);
+    if (t) return setError(t);
     setSavingHopital(true);
     try {
       const fd = new FormData();

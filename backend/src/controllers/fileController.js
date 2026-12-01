@@ -4,13 +4,11 @@
 // des données et la traçabilité sont faits par les middlewares déclarés dans
 // routes/fileRoutes.js, avant l'appel de ces fonctions.
 const path = require('path');
-const fs = require('fs');
 const { Op } = require('sequelize');
 const Ordonnance = require('../models/Ordonnance');
 const Analyse = require('../models/Analyse');
 const { medecinSuitPatient } = require('../middleware/access');
-
-const UPLOADS_DIR = path.join(__dirname, '../../uploads');
+const stockage = require('../services/stockage');
 
 // GET /uploads/:folder/:filename
 const telecharger = async (req, res) => {
@@ -46,11 +44,12 @@ const telecharger = async (req, res) => {
 
     if (!autorise) return res.status(403).json({ message: 'Accès refusé.' });
 
-    const filePath = path.join(UPLOADS_DIR, folder, filename);
-    if (!fs.existsSync(filePath)) return res.status(404).json({ message: 'Fichier introuvable.' });
+    const fichier = await stockage.lire(folder, filename);
+    if (!fichier) return res.status(404).json({ message: 'Fichier introuvable.' });
 
     res.set('Cache-Control', 'private, no-store');
-    res.sendFile(filePath);
+    if (fichier.chemin) return res.sendFile(fichier.chemin);
+    res.type(path.extname(filename)).send(fichier.contenu);
   } catch (err) {
     console.error('Erreur accès fichier:', err);
     res.status(500).json({ message: 'Erreur serveur.' });

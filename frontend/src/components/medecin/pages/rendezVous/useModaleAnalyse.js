@@ -1,6 +1,7 @@
 // Fenêtre « Nouvelle analyse » : photo/PDF du résultat, envoi.
 import { useState } from "react";
 import { API_URL } from "../../../../config.js";
+import { erreurTailleFichier } from "../../../../utils/fichiers-taille.js";
 
 export default function useModaleAnalyse({ showToast, token }) {
   /* ── Modal analyse ── */
@@ -28,6 +29,8 @@ export default function useModaleAnalyse({ showToast, token }) {
 
   const submitAnalyse = async () => {
     if (!analyseFile) return showToast("Sélectionnez une photo", "error");
+    const t = erreurTailleFichier(analyseFile);
+    if (t) return showToast(t, "error");
     setSavingAnalyse(true);
     try {
       const fd = new FormData();

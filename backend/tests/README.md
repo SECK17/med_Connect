@@ -1,6 +1,6 @@
 # Tests du backend MedConnect
 
-Tests d'intégration : ils lancent la vraie application Express et Socket.io contre une vraie
+Tests d'intégration : ils lancent la vraie application Express contre une vraie
 base PostgreSQL **dédiée aux tests**.
 
 ## Lancer les tests
@@ -37,7 +37,7 @@ node --test tests/auth.test.js
 | `acces-patient.test.js` | Qui peut lire et modifier le dossier d'un patient, création d'ordonnances, consultations et analyses |
 | `fichiers.test.js` | Accès aux fichiers médicaux (`/uploads`), traversée de répertoire |
 | `admin-hopital.test.js` | Un admin hôpital n'agit que sur son hôpital (rendez-vous, alertes, validation des médecins) |
-| `messages.test.js` | Authentification Socket.io, usurpation d'identité, conversations, historique paginé |
+| `messages.test.js` | Envoi, modification et suppression par HTTP (authentification, usurpation d'identité, messages des autres), conversations, historique paginé |
 | `sessions.test.js` | Jeton d'accès court, cookie de rafraîchissement (rotation, réutilisation), déconnexion, révocation |
 | `validation.test.js` | Validation des données (formats, longueurs, champs inconnus), règles métier (RDV, avis, hôpital du médecin), compatibilité avec les formulaires du frontend |
 | `routes-fumee.test.js` | Chaque route appelée au moins une fois avec un utilisateur autorisé (hôpitaux, admin d'hôpital, demandes de changement, don de sang, comptes, push…) |
@@ -46,6 +46,7 @@ node --test tests/auth.test.js
 | `journal.test.js` | Journal d'accès aux dossiers : traçage des lectures, créations, suppressions, téléchargements et refus ; consultation par le patient et l'admin ; journal non modifiable ; purge |
 | `pagination-securite.test.js` | Pagination optionnelle, notes des médecins, CORS, helmet, erreurs JSON |
 | `premier-admin.test.js` | Le code administrateur ne crée que le tout premier admin, une seule fois, même avec des demandes simultanées |
+| `vercel.test.js` | Tâche quotidienne protégée par `CRON_SECRET`, fichiers envoyés puis relus via le module de stockage, limite de taille, compteurs anti brute-force partagés entre instances |
 | `secrets.test.js` | Refus de démarrer avec un `JWT_SECRET` absent, ou en production avec un secret trop court ou laissé à sa valeur d'exemple (sans base de données) |
 
 ## Écrire un nouveau test

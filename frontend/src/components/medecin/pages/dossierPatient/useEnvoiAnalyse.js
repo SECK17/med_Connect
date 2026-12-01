@@ -1,6 +1,7 @@
 // Envoi d'un résultat d'analyse en photo ou PDF pour le patient sélectionné.
 import { useState } from "react";
 import { API } from "./constantes.js";
+import { erreurTailleFichier } from "../../../../utils/fichiers-taille.js";
 
 export default function useEnvoiAnalyse({ showToast, selected, token, loadAnalyses }) {
   // Upload analyse
@@ -22,6 +23,8 @@ export default function useEnvoiAnalyse({ showToast, selected, token, loadAnalys
 
   const submitAna = async () => {
     if (!anaFile) return showToast("Sélectionnez une photo", "error");
+    const t = erreurTailleFichier(anaFile);
+    if (t) return showToast(t, "error");
     setSavingAna(true);
     try {
       const fd = new FormData();

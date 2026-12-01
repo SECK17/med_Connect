@@ -1,6 +1,6 @@
 // middleware/access.js
 // Règles d'accès aux données médicales, partagées par toutes les routes.
-const fs = require('fs');
+const { supprimerFichierRecu } = require('../services/stockage');
 const DossierPartage = require('../models/DossierPartage');
 const RendezVous = require('../models/RendezVous');
 const AdminHopital = require('../models/AdminHopital');
@@ -66,7 +66,7 @@ const exigerSoiMemeOuAdmin = (param = 'id') => (req, res, next) => {
  */
 const exigerMedecinSuitPatientBody = async (req, res, next) => {
   const refuser = (status, message) => {
-    if (req.file?.path) fs.unlink(req.file.path, () => {});
+    supprimerFichierRecu(req.file);
     return res.status(status).json({ message });
   };
   try {
@@ -77,7 +77,7 @@ const exigerMedecinSuitPatientBody = async (req, res, next) => {
     }
     next();
   } catch (err) {
-    if (req.file?.path) fs.unlink(req.file.path, () => {});
+    supprimerFichierRecu(req.file);
     next(err);
   }
 };

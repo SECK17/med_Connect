@@ -221,8 +221,17 @@ const journal = {
   }),
 };
 
+// ── Messagerie ───────────────────────────────────────────────
+const message = {
+  envoi: objet({
+    destinataire_id: id('Destinataire'),
+    contenu: requis(5000, 'Le message'),
+  }),
+  modification: objet({ contenu: requis(5000, 'Le message') }),
+};
+
 module.exports = {
-  journal,
+  journal, message,
   auth, rendezvous, patient, ordonnance, consultation, partage, evaluation,
   medecin, demandeHopital, hopital, alerte, donneur, push, STATUTS_RDV,
 };

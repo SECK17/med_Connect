@@ -5,7 +5,7 @@ Une seule commande démarre toute l'application : la base PostgreSQL, l'API et l
 ```
  navigateur ──► :8080  frontend (nginx)
                          ├─ /            → application React
-                         └─ /api, /uploads, /socket.io → backend :5000 (non exposé)
+                         └─ /api, /uploads → backend :5000 (non exposé)
                                                           └─► db PostgreSQL :5432 (non exposé)
 ```
 

@@ -1,5 +1,6 @@
 const webpush = require('web-push');
 const PushSubscription = require('../models/PushSubscription');
+const { enArrierePlan } = require('./arrierePlan');
 
 const hasVapidConfig = !!(
   process.env.VAPID_EMAIL &&
@@ -17,7 +18,7 @@ if (hasVapidConfig) {
   console.warn('⚠️ VAPID keys missing. Push notifications are disabled until .env is configured.');
 }
 
-const sendPush = async (userId, payload) => {
+const envoyerPush = async (userId, payload) => {
   if (!hasVapidConfig) return;
 
   try {
@@ -37,5 +38,8 @@ const sendPush = async (userId, payload) => {
     console.error('Push error:', err.message);
   }
 };
+
+// Lancé sans attendre par les contrôleurs : gardé en vie jusqu'à la fin de l'envoi (Vercel)
+const sendPush = (userId, payload) => enArrierePlan(envoyerPush(userId, payload));
 
 module.exports = { sendPush };

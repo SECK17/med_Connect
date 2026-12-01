@@ -1,4 +1,5 @@
 const nodemailer = require("nodemailer");
+const { enArrierePlan } = require("./arrierePlan");
 
 const transporter = nodemailer.createTransport({
   host: process.env.EMAIL_HOST || "smtp.gmail.com",
@@ -58,7 +59,12 @@ const liensDansLogs = () =>
 const outbox = [];
 
 // ── Envoi générique (fire-and-forget) ───────────────────────
-async function send(to, subject, html) {
+function send(to, subject, html) {
+  // Lancé sans attendre par les contrôleurs : gardé en vie jusqu'à la fin de l'envoi (Vercel)
+  return enArrierePlan(envoyer(to, subject, html));
+}
+
+async function envoyer(to, subject, html) {
   if (IS_TEST) { outbox.push({ to, subject }); return; }
   if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) return;
   try {

@@ -2,12 +2,13 @@ import { useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "motion/react";
 import { MessageSquare, Search } from "lucide-react";
-import { io } from "socket.io-client";
 import ChatWindow from "../../chat/ChatWindow";
 import { API_URL } from "../../../config.js";
 import { signalerErreur } from "../../../utils/erreurs.js";
+import { useInterrogation } from "../../../utils/interrogation.js";
 
-const SOCKET_URL = API_URL;
+// Délai entre deux mises à jour de la liste des conversations (nouveaux messages, non-lus)
+const INTERVALLE_LISTE_MS = 10000;
 
 const COLORS = [
   "bg-blue-500","bg-emerald-500","bg-violet-500","bg-orange-500",
@@ -27,20 +28,21 @@ export default function Chat() {
   const meId   = parseInt(sessionStorage.getItem("userId"));
   const userId = sessionStorage.getItem("userId");
 
-  const fetchConversations = async () => {
+  // silencieux : les mises à jour automatiques n'affichent pas de bandeau à chaque coupure réseau
+  const fetchConversations = async ({ silencieux = false } = {}) => {
     try {
-      const res = await fetch(`${SOCKET_URL}/api/messages`, {
-        headers: { Authorization: `Bearer ${token}` },
+      const res = await fetch(`${API_URL}/api/messages`, {
+        headers: { Authorization: `Bearer ${sessionStorage.getItem("token")}` },
       });
       if (res.ok) setConversations(await res.json());
-    } catch (err) { signalerErreur(err); }
+    } catch (err) { if (!silencieux) signalerErreur(err); }
     setLoading(false);
   };
 
   const fetchRdvDoctors = async () => {
     if (!userId) return;
     try {
-      const res = await fetch(`${SOCKET_URL}/api/rendezvous/patient/${userId}`, {
+      const res = await fetch(`${API_URL}/api/rendezvous/patient/${userId}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) {
@@ -64,12 +66,10 @@ export default function Chat() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- fonction asynchrone : l'état n'est modifié qu'après la réponse de l'API
     fetchConversations();
     fetchRdvDoctors();
-
-    const socket = io(SOCKET_URL, { auth: (cb) => cb({ token: sessionStorage.getItem("token") }) }); // jeton relu à chaque reconnexion
-    socket.emit("join_user", { userId: meId });
-    socket.on("new_message_notif", () => fetchConversations());
-    return () => socket.disconnect();
   }, []);
+
+  // La liste se met à jour seule (dernier message, nombre de non-lus)
+  useInterrogation(() => fetchConversations({ silencieux: true }), INTERVALLE_LISTE_MS);
 
   // Ouvrir automatiquement si on arrive depuis un RDV
   useEffect(() => {
@@ -218,7 +218,7 @@ export default function Chat() {
                 meId={meId}
                 interlocuteur={{ id: selected.interlocuteur_id, nom: selected.nom, role: "medecin" }}
                 onClose={() => setSelected(null)}
-                onNewMessage={fetchConversations}
+                onNewMessage={() => fetchConversations()}
               />
             </motion.div>
           ) : (

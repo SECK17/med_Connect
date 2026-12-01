@@ -6,6 +6,8 @@
 const { Op, QueryTypes } = require('sequelize');
 const { sequelize } = require('../config/db');
 const Message = require('../models/Message');
+const User = require('../models/User');
+const { sendPush } = require('../services/pushService');
 
 // GET /api/messages
 const listerConversations = async (req, res) => {
@@ -98,8 +100,74 @@ const historique = async (req, res) => {
   }
 };
 
+// POST /api/messages — { destinataire_id, contenu }
+// L'expéditeur est toujours l'utilisateur connecté (jamais une valeur envoyée par le client).
+const envoyer = async (req, res) => {
+  try {
+    const { destinataire_id, contenu } = req.body;
+    if (destinataire_id === req.user.id) {
+      return res.status(400).json({ message: 'Vous ne pouvez pas vous écrire à vous-même.' });
+    }
+    if (!(await User.count({ where: { id: destinataire_id } }))) {
+      return res.status(404).json({ message: 'Destinataire introuvable.' });
+    }
+    const msg = await Message.create({ expediteur_id: req.user.id, destinataire_id, contenu });
+    sendPush(destinataire_id, {
+      title: 'Nouveau message',
+      body: contenu.length > 60 ? contenu.slice(0, 60) + '…' : contenu,
+      icon: '/favicon.svg',
+      url: '/dashboard',
+    });
+    res.status(201).json(msg);
+  } catch (err) {
+    console.error('Erreur envoi message:', err);
+    res.status(500).json({ message: 'Erreur serveur.' });
+  }
+};
+
+/** Message de l'utilisateur connecté, ou réponse d'erreur déjà envoyée (null). */
+const sonMessage = async (req, res) => {
+  const msg = await Message.findByPk(req.params.id);
+  if (!msg) { res.status(404).json({ message: 'Message introuvable.' }); return null; }
+  if (msg.expediteur_id !== req.user.id) {
+    res.status(403).json({ message: 'Vous ne pouvez modifier que vos propres messages.' });
+    return null;
+  }
+  return msg;
+};
+
+// PATCH /api/messages/:id — { contenu }
+const modifier = async (req, res) => {
+  try {
+    const msg = await sonMessage(req, res);
+    if (!msg) return;
+    if (msg.supprime) return res.status(400).json({ message: 'Ce message a été supprimé.' });
+    await msg.update({ contenu: req.body.contenu, modifie: true, modifie_at: new Date() });
+    res.json(msg);
+  } catch (err) {
+    console.error('Erreur modification message:', err);
+    res.status(500).json({ message: 'Erreur serveur.' });
+  }
+};
+
+// DELETE /api/messages/:id — le message reste, marqué « supprimé »
+const supprimer = async (req, res) => {
+  try {
+    const msg = await sonMessage(req, res);
+    if (!msg) return;
+    await msg.update({ supprime: true });
+    res.json(msg);
+  } catch (err) {
+    console.error('Erreur suppression message:', err);
+    res.status(500).json({ message: 'Erreur serveur.' });
+  }
+};
+
 module.exports = {
   listerConversations,
   compterNonLus,
   historique,
+  envoyer,
+  modifier,
+  supprimer,
 };

@@ -6,7 +6,7 @@
 // En cas d'erreur : 400 { message: "<premier problème>", erreurs: [{ champ, message }] }
 // En cas de succès : req.body / req.params / req.query sont REMPLACÉS par les données
 // validées et nettoyées (espaces retirés, nombres convertis, champs inconnus supprimés).
-const fs = require('fs');
+const { supprimerFichierRecu } = require('../services/stockage');
 const { z } = require('zod');
 
 z.config(z.locales.fr()); // messages par défaut en français
@@ -97,7 +97,7 @@ const valider = (schemas) => (req, res, next) => {
     if (!schema) continue;
     const resultat = schema.safeParse(req[partie] ?? {});
     if (!resultat.success) {
-      if (req.file?.path) fs.unlink(req.file.path, () => {});
+      supprimerFichierRecu(req.file);
       const erreurs = formaterErreurs(resultat.error.issues, partie);
       return res.status(400).json({ message: erreurs[0].message, erreurs });
     }
