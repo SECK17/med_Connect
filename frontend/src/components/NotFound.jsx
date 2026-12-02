@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { motion } from "motion/react";
-import { Heart, Home, ArrowLeft } from "lucide-react";
+import { Home, ArrowLeft } from "lucide-react";
 
 export default function NotFound() {
   const navigate = useNavigate();
@@ -23,10 +23,8 @@ export default function NotFound() {
       >
         {/* Logo */}
         <div className="flex items-center justify-center gap-2 mb-8">
-          <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-200">
-            <Heart size={18} className="text-white" />
-          </div>
-          <span className="text-[17px] font-extrabold text-gray-900 tracking-tight">MedConnect</span>
+          <img src="/favicon.svg" alt="" className="w-10 h-10 rounded-xl flex-shrink-0 shadow-md" />
+          <span className="text-[17px] font-extrabold text-gray-900 tracking-tight">Med<span className="text-blue-600">Connect</span></span>
         </div>
 
         {/* 404 */}

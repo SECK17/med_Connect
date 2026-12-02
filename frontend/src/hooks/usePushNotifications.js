@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { API_URL } from "../config.js";
 
 const API = API_URL;
@@ -10,20 +10,18 @@ function urlBase64ToUint8Array(base64String) {
   return Uint8Array.from([...rawData].map(c => c.charCodeAt(0)));
 }
 
+// Safari sur iPhone ne connaît « Notification » que si le site est installé sur l'écran
+// d'accueil : lire Notification.permission directement faisait planter l'espace médecin.
+const notificationsDisponibles = () => typeof window !== 'undefined' && 'Notification' in window;
+
 export function usePushNotifications() {
-  const [permission, setPermission] = useState(Notification.permission);
+  const [permission, setPermission] = useState(() => (notificationsDisponibles() ? Notification.permission : 'unsupported'));
   const [subscribed, setSubscribed] = useState(false);
 
   const token = sessionStorage.getItem('token');
 
-  useEffect(() => {
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js').catch(() => {});
-    }
-  }, []);
-
   const subscribe = async () => {
-    if (!('Notification' in window) || !('serviceWorker' in navigator)) return;
+    if (!notificationsDisponibles() || !('serviceWorker' in navigator)) return;
 
     const perm = await Notification.requestPermission();
     setPermission(perm);

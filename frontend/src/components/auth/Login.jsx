@@ -78,9 +78,7 @@ export default function Login() {
 
         {/* Logo */}
         <div className="relative z-10 flex items-center gap-3">
-          <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center border border-white/20">
-            <Heart size={20} className="text-white" />
-          </div>
+          <img src="/favicon.svg" alt="" className="w-10 h-10 rounded-xl flex-shrink-0 shadow-md" />
           <span className="text-xl font-extrabold text-white tracking-tight">MedConnect</span>
         </div>
 
@@ -121,10 +119,8 @@ export default function Login() {
         >
           {/* Logo mobile */}
           <div className="flex items-center gap-2 mb-8 lg:hidden">
-            <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
-              <Heart size={15} className="text-white" />
-            </div>
-            <span className="text-lg font-bold text-gray-900">MedConnect</span>
+            <img src="/favicon.svg" alt="" className="w-8 h-8 rounded-xl flex-shrink-0 shadow-md" />
+            <span className="text-lg font-bold text-gray-900">Med<span className="text-blue-600">Connect</span></span>
           </div>
 
           <h2 className="text-3xl font-extrabold text-gray-900 mb-1 tracking-tight">Connexion</h2>

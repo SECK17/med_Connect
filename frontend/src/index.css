@@ -9,8 +9,45 @@ body {
   padding: 0;
   background: #F9FAFB;
   font-family: Arial, sans-serif;
+  /* Pas de surbrillance grise au toucher (iPhone, Android) */
+  -webkit-tap-highlight-color: transparent;
+  /* Pas d'agrandissement automatique du texte quand on tourne le téléphone */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 #root {
   min-height: 100vh;
+  min-height: 100dvh; /* hauteur réelle de l'écran, barres du navigateur mobile comprises */
+}
+
+/* ── Téléphone ────────────────────────────────────────────────────────────
+   --barre : hauteur de la barre de raccourcis du bas (BarreOnglets), marge de sécurité de
+   l'iPhone comprise. Elle vaut 0 sur ordinateur. Les espaces la réservent sous le contenu,
+   et les écrans pleine hauteur (messagerie) la retirent de leur hauteur.
+   Chaque espace indique à partir de quelle largeur il passe au menu latéral :
+   .avec-barre-md (768 px) ou .avec-barre-lg (1024 px). */
+:root { --barre: 0px; }
+
+@media (max-width: 767.98px) {
+  .avec-barre-md { --barre: calc(4rem + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 1023.98px) {
+  .avec-barre-lg { --barre: calc(4rem + env(safe-area-inset-bottom)); }
+}
+
+/* Contenu des espaces : la barre du bas ne cache jamais la fin de la page */
+.marge-barre { padding-bottom: calc(1.25rem + var(--barre)); }
+
+/* Marges de sécurité (encoche, coins arrondis, barre d'accueil de l'iPhone) */
+.pb-securite { padding-bottom: env(safe-area-inset-bottom); }
+.pt-securite { padding-top: env(safe-area-inset-top); }
+
+@media (max-width: 767.98px) {
+  /* Safari sur iPhone zoome sur tout champ dont le texte fait moins de 16 px : on l'évite */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
 }

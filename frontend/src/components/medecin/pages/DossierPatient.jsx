@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import CameraModal from "../../CameraModal";
 import { motion, AnimatePresence } from "motion/react";
-import { Search, User, FileText, FlaskConical, ChevronRight, Camera, CheckCircle2, Heart, BookOpen } from "lucide-react";
+import { Search, User, FileText, FlaskConical, ChevronRight, ChevronLeft, Camera, CheckCircle2, Heart, BookOpen } from "lucide-react";
 import { API } from "./dossierPatient/constantes.js";
 import useCarnet from "./dossierPatient/useCarnet";
 import useEnvoiOrdonnance from "./dossierPatient/useEnvoiOrdonnance";
@@ -124,7 +124,7 @@ export default function DossierPatient() {
 
   /* ── UI ── */
   return (
-    <div className="flex gap-5 h-[calc(100vh-104px)]">
+    <div className="flex gap-5 h-[calc(100dvh_-_104px_-_var(--barre))]">
 
       {/* Toast */}
       <AnimatePresence>
@@ -140,7 +140,7 @@ export default function DossierPatient() {
       </AnimatePresence>
 
       {/* ── Colonne gauche : liste patients ── */}
-      <div className="w-[260px] flex-shrink-0 flex flex-col gap-3">
+      <div className={`w-full md:w-[260px] flex-shrink-0 flex-col gap-3 ${selected ? "hidden md:flex" : "flex"}`}>
         <div className="bg-gradient-to-br from-blue-700 to-blue-600 rounded-2xl p-4 text-white shadow-md shadow-blue-200">
           <h1 className="text-[16px] font-extrabold tracking-tight">Dossiers patients</h1>
           <p className="text-blue-100 text-[11px] mt-0.5">
@@ -202,7 +202,7 @@ export default function DossierPatient() {
       </div>
 
       {/* ── Colonne droite : dossier ── */}
-      <div className="flex-1 overflow-hidden flex flex-col">
+      <div className={`flex-1 min-w-0 overflow-hidden flex-col ${selected ? "flex" : "hidden md:flex"}`}>
         {!selected ? (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
             className="flex-1 flex flex-col items-center justify-center text-center bg-white rounded-2xl border border-gray-200"
@@ -218,8 +218,12 @@ export default function DossierPatient() {
             className="flex-1 overflow-hidden flex flex-col bg-white rounded-2xl border border-gray-200"
           >
             {/* Header dossier */}
-            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-              <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-5 py-4 border-b border-gray-100">
+              <div className="flex items-center gap-3 min-w-0">
+                <button onClick={() => setSelected(null)} aria-label="Retour à la liste des patients"
+                  className="md:hidden w-9 h-9 -ml-1 rounded-xl bg-gray-100 text-gray-600 flex items-center justify-center flex-shrink-0">
+                  <ChevronLeft size={18} />
+                </button>
                 <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center text-blue-700 font-bold text-[14px]">
                   {selected.nom.charAt(0).toUpperCase()}
                 </div>

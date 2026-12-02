@@ -3,17 +3,18 @@ import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "motion/react";
 import {
   LayoutDashboard, Calendar, FolderOpen, Stethoscope,
-  Building2, Droplets, Bell, User, LogOut, Menu, X, Heart,
+  Building2, Droplets, Bell, User, LogOut, X,
   CheckCircle2, MessageSquare, ShieldCheck,
 } from "lucide-react";
 
 import { deconnexion } from "../../auth.js";
 import { compterNonLus } from "../../utils/messages.js";
+import BarreOnglets from "../BarreOnglets.jsx";
 const NAV = [
-  { to: "accueil",    icon: LayoutDashboard, label: "Tableau de bord" },
-  { to: "rendezvous", icon: Calendar,        label: "Mes rendez-vous" },
+  { to: "accueil",    icon: LayoutDashboard, label: "Tableau de bord", court: "Accueil" },
+  { to: "rendezvous", icon: Calendar,        label: "Mes rendez-vous", court: "Rendez-vous" },
   { to: "messages",   icon: MessageSquare,   label: "Messages",        badge: "msg" },
-  { to: "dossier",    icon: FolderOpen,      label: "Dossier médical" },
+  { to: "dossier",    icon: FolderOpen,      label: "Dossier médical", court: "Dossier" },
   { to: "acces",      icon: ShieldCheck,     label: "Accès au dossier" },
   { to: "medecins",   icon: Stethoscope,     label: "Trouver un médecin" },
   { to: "hopitaux",   icon: Building2,       label: "Prestataires" },
@@ -22,16 +23,18 @@ const NAV = [
   { to: "profil",     icon: User,            label: "Mon profil" },
 ];
 
-// Menu latéral (bureau et mobile) : défini hors du composant principal pour ne pas être recréé à chaque rendu.
-function SidebarContent({ setSidebarOpen, fetchUnreadMsg, unreadMsg, initiales, nom, email, logout }) {
+// Barre du bas sur téléphone : 4 raccourcis + « Plus » (le reste du menu et la déconnexion)
+const ONGLETS = NAV.map(({ to, ...n }) => ({ cle: to, ...n }));
+const PRINCIPAUX = ["accueil", "rendezvous", "messages", "dossier"];
+
+// Menu latéral (bureau) : défini hors du composant principal pour ne pas être recréé à chaque rendu.
+function SidebarContent({ fetchUnreadMsg, unreadMsg, initiales, nom, email, logout }) {
   return (
   <div className="flex flex-col h-full">
 
     {/* Brand */}
     <div className="px-5 py-5 flex items-center gap-3 border-b border-blue-600">
-      <div className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center flex-shrink-0 shadow-md">
-        <Heart size={17} className="text-white" />
-      </div>
+      <img src="/favicon.svg" alt="" className="w-9 h-9 rounded-xl flex-shrink-0 shadow-md ring-1 ring-white/30" />
       <div>
         <div className="text-[15px] font-extrabold text-white tracking-tight">MedConnect</div>
         <div className="text-[10px] text-blue-200 font-semibold">Espace Patient</div>
@@ -45,7 +48,7 @@ function SidebarContent({ setSidebarOpen, fetchUnreadMsg, unreadMsg, initiales, 
         <NavLink
           key={to}
           to={to}
-          onClick={() => { setSidebarOpen(false); if (badge === "msg") fetchUnreadMsg(); }}
+          onClick={() => { if (badge === "msg") fetchUnreadMsg(); }}
           className={({ isActive }) =>
             `flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-medium transition-all group
             ${isActive
@@ -99,7 +102,6 @@ function SidebarContent({ setSidebarOpen, fetchUnreadMsg, unreadMsg, initiales, 
 
 export default function PatientLayout() {
   const navigate = useNavigate();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notifs,      setNotifs]      = useState(() => JSON.parse(localStorage.getItem("medconnect_patient_notifications") || "[]")); // lues dès le premier affichage
   const [showNotifs,  setShowNotifs]  = useState(false);
   const nom      = sessionStorage.getItem("nom") || "Patient";
@@ -143,55 +145,23 @@ export default function PatientLayout() {
   useEffect(() => { compterNonLus().then(majNonLus); }, []);
 
   return (
-    <div className="flex min-h-screen bg-blue-50">
-
-      {/* Overlay mobile */}
-      <AnimatePresence>
-        {sidebarOpen && (
-          <motion.div
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/50 z-40 lg:hidden backdrop-blur-sm"
-            onClick={() => setSidebarOpen(false)}
-          />
-        )}
-      </AnimatePresence>
+    <div className="flex min-h-screen bg-blue-50 avec-barre-lg">
 
       {/* Sidebar desktop */}
       <aside className="hidden lg:flex flex-col fixed top-0 left-0 bottom-0 w-[230px] bg-blue-700 z-50 shadow-xl">
-        <SidebarContent setSidebarOpen={setSidebarOpen} fetchUnreadMsg={fetchUnreadMsg} unreadMsg={unreadMsg} initiales={initiales} nom={nom} email={email} logout={logout} />
+        <SidebarContent fetchUnreadMsg={fetchUnreadMsg} unreadMsg={unreadMsg} initiales={initiales} nom={nom} email={email} logout={logout} />
       </aside>
-
-      {/* Sidebar mobile */}
-      <AnimatePresence>
-        {sidebarOpen && (
-          <motion.aside
-            initial={{ x: -230 }} animate={{ x: 0 }} exit={{ x: -230 }}
-            transition={{ type: "spring", stiffness: 300, damping: 30 }}
-            className="flex lg:hidden flex-col fixed top-0 left-0 bottom-0 w-[230px] bg-blue-700 z-50 shadow-xl"
-          >
-            <button
-              onClick={() => setSidebarOpen(false)}
-              className="absolute top-4 right-4 w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center"
-            >
-              <X size={14} />
-            </button>
-            <SidebarContent setSidebarOpen={setSidebarOpen} fetchUnreadMsg={fetchUnreadMsg} unreadMsg={unreadMsg} initiales={initiales} nom={nom} email={email} logout={logout} />
-          </motion.aside>
-        )}
-      </AnimatePresence>
 
       {/* Main */}
       <div className="flex-1 flex flex-col min-h-screen lg:ml-[230px]">
 
         {/* Topbar */}
-        <header className="h-14 bg-white border-b border-gray-200 flex items-center justify-between px-5 sticky top-0 z-30 shadow-sm">
-          <motion.button
-            whileTap={{ scale: 0.9 }}
-            className="lg:hidden w-9 h-9 rounded-xl bg-gray-100 text-gray-600 flex items-center justify-center"
-            onClick={() => setSidebarOpen(!sidebarOpen)}
-          >
-            <Menu size={18} />
-          </motion.button>
+        <header className="h-14 bg-white border-b border-gray-200 flex items-center justify-between px-4 sm:px-5 sticky top-0 z-30 shadow-sm">
+          {/* Téléphone : logo à la place du menu (la navigation est dans la barre du bas) */}
+          <div className="lg:hidden flex items-center gap-2">
+            <img src="/favicon.svg" alt="" className="w-8 h-8 rounded-lg" />
+            <span className="text-[16px] font-extrabold text-gray-900 tracking-tight">Med<span className="text-blue-600">Connect</span></span>
+          </div>
 
           <div className="flex items-center gap-2 ml-auto">
 
@@ -292,12 +262,21 @@ export default function PatientLayout() {
         </header>
 
         {/* Content */}
-        <main className="flex-1 p-5 lg:p-6">
+        <main className="flex-1 p-4 sm:p-5 lg:p-6 marge-barre min-w-0">
           <div className="max-w-[1100px]">
             <Outlet />
           </div>
         </main>
       </div>
+
+      <BarreOnglets
+        elements={ONGLETS}
+        principaux={PRINCIPAUX}
+        badges={{ messages: unreadMsg }}
+        masquerA="lg"
+        titre="Espace patient"
+        onDeconnexion={logout}
+      />
     </div>
   );
 }

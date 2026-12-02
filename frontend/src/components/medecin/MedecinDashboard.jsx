@@ -2,35 +2,37 @@ import { useState, useEffect } from "react";
 import { Outlet, NavLink, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "motion/react";
 import {
-  LayoutDashboard, CalendarDays, User, LogOut, Heart,
-  Menu, X, Stethoscope, Bell, FolderOpen, Clock, ClipboardList, CheckCircle2,
-  MessageSquare, BellRing,
+  LayoutDashboard, CalendarDays, User, LogOut, Stethoscope, Bell, FolderOpen, Clock, ClipboardList, CheckCircle2,
+  MessageSquare, BellRing, X,
 } from "lucide-react";
 import { usePushNotifications } from "../../hooks/usePushNotifications";
 
 import { deconnexion } from "../../auth.js";
+import BarreOnglets from "../BarreOnglets.jsx";
 import { compterNonLus } from "../../utils/messages.js";
 const NAV = [
-  { to: "accueil",        label: "Tableau de bord",  icon: LayoutDashboard },
-  { to: "demandes",       label: "Demandes RDV",      icon: CalendarDays    },
-  { to: "rendezvous",     label: "Rendez-vous",       icon: Bell            },
+  { to: "accueil",        label: "Tableau de bord", court: "Accueil",  icon: LayoutDashboard },
+  { to: "demandes",       label: "Demandes RDV", court: "Demandes",      icon: CalendarDays    },
+  { to: "rendezvous",     label: "Rendez-vous", court: "RDV",       icon: Bell            },
   { to: "messages",       label: "Messages",          icon: MessageSquare,  badge: "msg" },
-  { to: "consultations",  label: "Consultations",     icon: ClipboardList   },
+  { to: "consultations",  label: "Consultations", court: "Consult.",     icon: ClipboardList   },
   { to: "disponibilites", label: "Disponibilités",    icon: Clock           },
-  { to: "dossiers",       label: "Dossiers patients", icon: FolderOpen      },
-  { to: "profil",         label: "Mon Profil",        icon: User            },
+  { to: "dossiers",       label: "Dossiers patients", court: "Dossiers", icon: FolderOpen      },
+  { to: "profil",         label: "Mon Profil", court: "Profil",        icon: User            },
 ];
 
-// Menu latéral (bureau et mobile) : défini hors du composant principal pour ne pas être recréé à chaque rendu.
-function SidebarContent({ setMobile, fetchUnreadMsg, unreadMsg, initiales, nom, logout }) {
+// Barre du bas sur téléphone : raccourcis principaux + « Plus » (le reste du menu et la déconnexion)
+const ONGLETS = NAV.map(({ to, ...n }) => ({ cle: to, ...n }));
+const PRINCIPAUX = ["accueil", "rendezvous", "messages", "consultations"];
+
+// Menu latéral (bureau) : défini hors du composant principal pour ne pas être recréé à chaque rendu.
+function SidebarContent({ fetchUnreadMsg, unreadMsg, initiales, nom, logout }) {
   return (
   <div className="flex flex-col h-full bg-white">
 
     {/* Brand */}
     <div className="px-5 py-5 flex items-center gap-3 border-b border-gray-100">
-      <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center flex-shrink-0 shadow-md shadow-blue-200">
-        <Heart size={17} className="text-white" />
-      </div>
+      <img src="/favicon.svg" alt="" className="w-9 h-9 rounded-xl flex-shrink-0 shadow-md" />
       <div>
         <div className="text-[15px] font-extrabold text-gray-900 tracking-tight">MedConnect</div>
         <div className="text-[10px] text-blue-600 font-semibold">Espace Médecin</div>
@@ -44,7 +46,7 @@ function SidebarContent({ setMobile, fetchUnreadMsg, unreadMsg, initiales, nom, 
         <NavLink
           key={to}
           to={to}
-          onClick={() => { setMobile(false); if (badge === "msg") fetchUnreadMsg(); }}
+          onClick={() => { if (badge === "msg") fetchUnreadMsg(); }}
           className={({ isActive }) =>
             `flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-medium transition-all group
             ${isActive
@@ -101,7 +103,6 @@ function SidebarContent({ setMobile, fetchUnreadMsg, unreadMsg, initiales, nom, 
 export default function MedecinLayout() {
   const navigate = useNavigate();
   const [nom]              = useState(() => sessionStorage.getItem("nom") || "");
-  const [mobile, setMobile] = useState(false);
   const [notifs,     setNotifs]     = useState(() => JSON.parse(localStorage.getItem("medconnect_medecin_notifications") || "[]")); // lues dès le premier affichage
   const [showNotifs, setShowNotifs] = useState(false);
   const [unreadMsg,  setUnreadMsg]  = useState(0);
@@ -139,59 +140,28 @@ export default function MedecinLayout() {
   const initiales = nom.split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
 
   return (
-    <div className="flex min-h-screen bg-slate-50">
+    <div className="flex min-h-screen bg-slate-50 avec-barre-md">
 
-      {/* Overlay mobile */}
-      <AnimatePresence>
-        {mobile && (
-          <motion.div
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/50 z-40 md:hidden backdrop-blur-sm"
-            onClick={() => setMobile(false)}
-          />
-        )}
-      </AnimatePresence>
 
       {/* Sidebar desktop */}
       <aside className="hidden md:flex flex-col fixed top-0 left-0 bottom-0 w-[230px] bg-white border-r border-gray-200 z-50 shadow-sm">
-        <SidebarContent setMobile={setMobile} fetchUnreadMsg={fetchUnreadMsg} unreadMsg={unreadMsg} initiales={initiales} nom={nom} logout={logout} />
+        <SidebarContent fetchUnreadMsg={fetchUnreadMsg} unreadMsg={unreadMsg} initiales={initiales} nom={nom} logout={logout} />
       </aside>
 
-      {/* Sidebar mobile */}
-      <AnimatePresence>
-        {mobile && (
-          <motion.aside
-            initial={{ x: -230 }} animate={{ x: 0 }} exit={{ x: -230 }}
-            transition={{ type: "spring", stiffness: 300, damping: 30 }}
-            className="flex md:hidden flex-col fixed top-0 left-0 bottom-0 w-[230px] bg-white border-r border-gray-200 z-50 shadow-xl"
-          >
-            <button
-              onClick={() => setMobile(false)}
-              className="absolute top-4 right-4 w-7 h-7 rounded-lg bg-gray-100 text-gray-500 flex items-center justify-center"
-            >
-              <X size={14} />
-            </button>
-            <SidebarContent setMobile={setMobile} fetchUnreadMsg={fetchUnreadMsg} unreadMsg={unreadMsg} initiales={initiales} nom={nom} logout={logout} />
-          </motion.aside>
-        )}
-      </AnimatePresence>
 
       {/* Main */}
       <div className="flex-1 flex flex-col min-h-screen md:ml-[230px]">
 
         {/* Topbar — bleu foncé (inverse du patient) */}
-        <header className="h-14 bg-blue-700 flex items-center justify-between px-5 sticky top-0 z-30 shadow-md">
-          <motion.button
-            whileTap={{ scale: 0.9 }}
-            className="md:hidden w-9 h-9 rounded-xl bg-white/20 text-white flex items-center justify-center"
-            onClick={() => setMobile(!mobile)}
-          >
-            <Menu size={18} />
-          </motion.button>
+        <header className="h-14 bg-blue-700 flex items-center justify-between px-4 sm:px-5 sticky top-0 z-30 shadow-md">
+          <div className="md:hidden flex items-center gap-2">
+            <img src="/favicon.svg" alt="" className="w-8 h-8 rounded-lg" />
+            <span className="text-[16px] font-extrabold text-white tracking-tight">Med<span className="text-blue-200">Connect</span></span>
+          </div>
 
           <div className="flex items-center gap-2 ml-auto">
             {/* Bouton activer notifications push */}
-            {permission !== 'granted' && !subscribed && (
+            {permission !== 'granted' && permission !== 'unsupported' && !subscribed && (
               <motion.button whileTap={{ scale: 0.9 }} onClick={subscribe}
                 className="hidden sm:flex items-center gap-1.5 text-[11px] font-semibold text-white/80 hover:text-white bg-white/10 hover:bg-white/20 border border-white/20 px-2.5 py-1.5 rounded-lg transition-colors"
                 title="Activer les notifications push"
@@ -300,12 +270,24 @@ export default function MedecinLayout() {
         </header>
 
         {/* Content */}
-        <main className="flex-1 p-5 lg:p-6">
+        <main className="flex-1 p-4 sm:p-5 lg:p-6 marge-barre min-w-0">
           <div className="max-w-[1100px]">
             <Outlet />
           </div>
         </main>
       </div>
+
+      <BarreOnglets
+        elements={ONGLETS}
+        principaux={PRINCIPAUX}
+        badges={{ messages: unreadMsg }}
+        masquerA="md"
+        titre="Espace médecin"
+        accent="text-blue-600"
+        actions={permission !== "granted" && permission !== "unsupported" && !subscribed
+          ? [{ label: "Activer les notifications", icon: BellRing, onClick: subscribe }] : []}
+        onDeconnexion={logout}
+      />
     </div>
   );
 }

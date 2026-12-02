@@ -105,7 +105,7 @@ export default function Chat() {
   };
 
   return (
-    <div className="flex h-[calc(100vh-130px)] bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-sm">
+    <div className="flex h-[calc(100dvh_-_130px_-_var(--barre))] bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-sm">
 
       {/* ── Panneau gauche — liste conversations ── */}
       <div className={`flex flex-col border-r border-gray-100 ${selected ? "hidden md:flex" : "flex"} w-full md:w-[300px] flex-shrink-0`}>

@@ -292,9 +292,7 @@ function LeftPanel() {
 
       {/* Logo */}
       <div className="relative z-10 flex items-center gap-3">
-        <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center border border-white/20">
-          <Heart size={20} className="text-white" />
-        </div>
+        <img src="/favicon.svg" alt="" className="w-10 h-10 rounded-xl flex-shrink-0 shadow-md" />
         <span className="text-xl font-extrabold text-white tracking-tight">MedConnect</span>
       </div>
 
@@ -330,10 +328,8 @@ function LeftPanel() {
 function MobileLogo() {
   return (
     <div className="flex items-center gap-2 mb-8 lg:hidden">
-      <div className="w-8 h-8 bg-blue-700 rounded-lg flex items-center justify-center">
-        <Heart size={15} className="text-white" />
-      </div>
-      <span className="text-lg font-bold text-gray-900">MedConnect</span>
+      <img src="/favicon.svg" alt="" className="w-8 h-8 rounded-xl flex-shrink-0 shadow-md" />
+      <span className="text-lg font-bold text-gray-900">Med<span className="text-blue-600">Connect</span></span>
     </div>
   );
 }

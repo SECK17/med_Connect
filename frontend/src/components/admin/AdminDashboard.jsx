@@ -1,11 +1,12 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { AnimatePresence } from "motion/react";
-import { Heart, LogOut, ShieldCheck, ShieldAlert, AlertCircle } from "lucide-react";
+import { LogOut, ShieldCheck, ShieldAlert, AlertCircle } from "lucide-react";
 
 import { deconnexion } from "../../auth.js";
 import useDeconnexionPartout from "../../hooks/useDeconnexionPartout.js";
 import { NAV, DAYS_FR, MONTHS_FR } from "./constantes.js";
+import BarreOnglets from "../BarreOnglets.jsx";
 import useToast from "./hooks/useToast";
 import useUtilisateurs from "./hooks/useUtilisateurs";
 import useHopitaux from "./hooks/useHopitaux";
@@ -24,6 +25,11 @@ import ModaleHopital from "./modales/ModaleHopital";
 import ModaleRejetDemande from "./modales/ModaleRejetDemande";
 import ModaleRejetCompte from "./modales/ModaleRejetCompte";
 import ModaleSuppressionCompte from "./modales/ModaleSuppressionCompte";
+
+// Barre du bas sur téléphone (le menu latéral n'apparaît qu'à partir de 1024 px)
+const COURTS = { overview: "Accueil", users: "Comptes", hopitaux: "Hôpitaux", demandes: "Demandes", journal: "Journal" };
+const ONGLETS = NAV.map(({ key, ...n }) => ({ cle: key, ...n, court: COURTS[key] }));
+const PRINCIPAUX = ["overview", "users", "hopitaux", "demandes"];
 
 /* ── Composant principal ───────────────────────────────────── */
 export default function AdminDashboard() {
@@ -83,18 +89,16 @@ export default function AdminDashboard() {
 
   /* ── Rendu ── */
   return (
-    <div className="flex min-h-screen bg-slate-100 overflow-hidden">
+    <div className="flex min-h-screen bg-slate-100 overflow-hidden avec-barre-lg">
 
       {/* ══════════════════════════════════════
           SIDEBAR (collapsible via group-hover)
       ══════════════════════════════════════ */}
-      <aside className="group fixed top-0 left-0 bottom-0 w-[64px] hover:w-[230px] transition-all duration-300 ease-in-out bg-indigo-950 z-50 shadow-2xl shadow-indigo-950/50 flex flex-col overflow-hidden">
+      <aside className="group fixed top-0 left-0 bottom-0 w-[64px] hover:w-[230px] transition-all duration-300 ease-in-out bg-indigo-950 z-50 shadow-2xl shadow-indigo-950/50 hidden lg:flex flex-col overflow-hidden">
 
         {/* Brand */}
         <div className="flex items-center gap-3 px-4 py-5 border-b border-indigo-800/40 flex-shrink-0">
-          <div className="w-9 h-9 bg-amber-400 rounded-xl flex items-center justify-center flex-shrink-0 shadow-lg shadow-amber-400/30">
-            <Heart size={16} className="text-indigo-950" />
-          </div>
+          <img src="/favicon.svg" alt="" className="w-9 h-9 rounded-xl flex-shrink-0 shadow-lg" />
           <div className="overflow-hidden opacity-0 group-hover:opacity-100 transition-all duration-200 delay-75 whitespace-nowrap">
             <div className="text-[15px] font-extrabold text-white tracking-tight">MedConnect</div>
             <div className="text-[10px] text-amber-400 font-semibold uppercase tracking-widest">Administration</div>
@@ -190,12 +194,17 @@ export default function AdminDashboard() {
       {/* ══════════════════════════════════════
           ZONE PRINCIPALE
       ══════════════════════════════════════ */}
-      <div className="flex-1 flex flex-col ml-[64px] min-h-screen">
+      <div className="flex-1 flex flex-col lg:ml-[64px] min-h-screen min-w-0">
 
         {/* Topbar */}
-        <header className="h-[60px] bg-white border-b border-gray-200 flex items-center justify-between px-6 sticky top-0 z-30 shadow-sm flex-shrink-0">
+        <header className="h-[60px] bg-white border-b border-gray-200 flex items-center justify-between px-4 sm:px-6 sticky top-0 z-30 shadow-sm flex-shrink-0">
+          {/* Téléphone : logo (la navigation est dans la barre du bas) */}
+          <div className="lg:hidden flex items-center gap-2">
+            <img src="/favicon.svg" alt="" className="w-8 h-8 rounded-lg" />
+            <span className="text-[16px] font-extrabold text-indigo-950 tracking-tight">Med<span className="text-violet-600">Connect</span></span>
+          </div>
           {/* Horloge */}
-          <div className="flex items-center gap-3">
+          <div className="hidden lg:flex items-center gap-3">
             <div className="flex flex-col">
               <div className="text-[11px] text-gray-400 font-medium">{dateStr}</div>
               <div className="text-[18px] font-bold text-indigo-950 font-mono leading-none tracking-wider">
@@ -228,7 +237,7 @@ export default function AdminDashboard() {
         </header>
 
         {/* Contenu */}
-        <main className="flex-1 overflow-y-auto p-6">
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6 marge-barre min-w-0">
           <AnimatePresence mode="wait">
 
             {/* ────────────────────────────────
@@ -295,6 +304,28 @@ export default function AdminDashboard() {
 
       {/* ══ Modal Supprimer ══ */}
       <ModaleSuppressionCompte {...etatUtilisateurs} />
+
+      <BarreOnglets
+        elements={ONGLETS}
+        principaux={PRINCIPAUX}
+        actif={section}
+        onChoisir={setSection}
+        badges={{
+          validations: stats.pendingMedecins,
+          demandes: demandes.filter(d => d.statut === "en_attente").length,
+        }}
+        masquerA="lg"
+        titre="Administration"
+        accent="text-violet-600"
+        actions={[{
+          label: "Déconnecter tous mes appareils",
+          icon: ShieldAlert,
+          onClick: () => {
+            if (!deconnexionEnCours && window.confirm("Déconnecter tous vos appareils ? Toutes vos sessions seront fermées, y compris celle-ci.")) deconnecterPartout();
+          },
+        }]}
+        onDeconnexion={async () => { await deconnexion(); navigate("/login"); }}
+      />
     </div>
   );
 }

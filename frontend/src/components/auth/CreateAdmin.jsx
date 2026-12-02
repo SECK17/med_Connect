@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "motion/react";
-import { User, Mail, Phone, Lock, ShieldCheck, AlertCircle, Loader2, Heart } from "lucide-react";
+import { User, Mail, Phone, Lock, ShieldCheck, AlertCircle, Loader2 } from "lucide-react";
 import { API_URL } from "../../config.js";
 
 
@@ -50,10 +50,8 @@ export default function CreateAdmin() {
       >
         {/* Logo */}
         <div className="flex items-center gap-2 mb-8">
-          <div className="w-9 h-9 bg-emerald-600 rounded-xl flex items-center justify-center">
-            <Heart size={16} className="text-white" />
-          </div>
-          <span className="text-lg font-bold text-gray-900">MedConnect</span>
+          <img src="/favicon.svg" alt="" className="w-9 h-9 rounded-xl flex-shrink-0 shadow-md" />
+          <span className="text-lg font-bold text-gray-900">Med<span className="text-blue-600">Connect</span></span>
         </div>
 
         <div className="flex items-center gap-3 mb-2">

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { motion } from "motion/react";
-import { CheckCircle2, AlertCircle, Loader2, Heart } from "lucide-react";
+import { CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 import { API_URL } from "../../config.js";
 
 export default function VerifyEmail() {
@@ -37,10 +37,8 @@ export default function VerifyEmail() {
         className="bg-white rounded-2xl shadow-xl border border-blue-100 p-12 max-w-md w-full text-center"
       >
         <div className="flex items-center justify-center gap-2 mb-8">
-          <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
-            <Heart size={15} className="text-white" />
-          </div>
-          <span className="text-lg font-bold text-gray-900">MedConnect</span>
+          <img src="/favicon.svg" alt="" className="w-8 h-8 rounded-xl flex-shrink-0 shadow-md" />
+          <span className="text-lg font-bold text-gray-900">Med<span className="text-blue-600">Connect</span></span>
         </div>
 
         {status === "loading" && (

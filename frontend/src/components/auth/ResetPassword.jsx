@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "motion/react";
-import { Lock, KeyRound, AlertCircle, CheckCircle, Heart, ArrowLeft } from "lucide-react";
+import { Lock, KeyRound, AlertCircle, CheckCircle, ArrowLeft } from "lucide-react";
 import { API_URL } from "../../config.js";
 
 const inputClass =
@@ -51,10 +51,8 @@ export default function ResetPassword() {
         className="w-full max-w-md bg-white rounded-2xl shadow-xl border border-blue-100 p-10"
       >
         <div className="flex items-center gap-2 mb-8">
-          <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
-            <Heart size={15} className="text-white" />
-          </div>
-          <span className="text-lg font-bold text-gray-900">MedConnect</span>
+          <img src="/favicon.svg" alt="" className="w-8 h-8 rounded-xl flex-shrink-0 shadow-md" />
+          <span className="text-lg font-bold text-gray-900">Med<span className="text-blue-600">Connect</span></span>
         </div>
 
         <h2 className="text-3xl font-extrabold text-gray-900 mb-1 tracking-tight">Nouveau mot de passe</h2>

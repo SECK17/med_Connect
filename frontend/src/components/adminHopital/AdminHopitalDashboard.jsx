@@ -1,27 +1,30 @@
 import { useState, useEffect } from "react";
 import { Outlet, NavLink, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "motion/react";
-import { LayoutDashboard, Users, Bell, LogOut, Heart, Menu, X, Building2, Stethoscope, CalendarDays, UserRound, CheckCircle2 } from "lucide-react";
+import { LayoutDashboard, Users, Bell, LogOut, X, Building2, Stethoscope, CalendarDays, UserRound, CheckCircle2 } from "lucide-react";
 import { API_URL } from "../../config.js";
 
 import { deconnexion } from "../../auth.js";
+import BarreOnglets from "../BarreOnglets.jsx";
 const NAV = [
-  { to: "accueil",     label: "Tableau de bord", icon: LayoutDashboard },
-  { to: "rendezvous",  label: "Rendez-vous",      icon: CalendarDays },
+  { to: "accueil",     label: "Tableau de bord", court: "Accueil", icon: LayoutDashboard },
+  { to: "rendezvous",  label: "Rendez-vous", court: "RDV",      icon: CalendarDays },
   { to: "medecins",    label: "Médecins",         icon: Stethoscope },
   { to: "patients",    label: "Patients",         icon: UserRound },
   { to: "donneurs",    label: "Donneurs",          icon: Users },
-  { to: "alertes",     label: "Alertes sang",      icon: Bell },
+  { to: "alertes",     label: "Alertes sang", court: "Alertes",      icon: Bell },
 ];
 
-// Menu latéral (bureau et mobile) : défini hors du composant principal pour ne pas être recréé à chaque rendu.
-function SidebarContent({ hopitalNom, setMobile, initiales, nom, logout }) {
+// Barre du bas sur téléphone : raccourcis principaux + « Plus » (le reste du menu et la déconnexion)
+const ONGLETS = NAV.map(({ to, ...n }) => ({ cle: to, ...n }));
+const PRINCIPAUX = ["accueil", "rendezvous", "medecins", "alertes"];
+
+// Menu latéral (bureau) : défini hors du composant principal pour ne pas être recréé à chaque rendu.
+function SidebarContent({ hopitalNom, initiales, nom, logout }) {
   return (
   <div className="flex flex-col h-full bg-white border-r border-gray-200">
     <div className="px-5 py-5 flex items-center gap-3 border-b border-gray-100">
-      <div className="w-9 h-9 rounded-xl bg-rose-600 flex items-center justify-center flex-shrink-0 shadow-md shadow-rose-200">
-        <Heart size={17} className="text-white" />
-      </div>
+      <img src="/favicon.svg" alt="" className="w-9 h-9 rounded-xl flex-shrink-0 shadow-md" />
       <div>
         <div className="text-[14px] font-extrabold text-gray-900 tracking-tight">MedConnect</div>
         <div className="text-[10px] text-rose-600 font-semibold">Admin Hôpital</div>
@@ -38,7 +41,7 @@ function SidebarContent({ hopitalNom, setMobile, initiales, nom, logout }) {
     <nav className="flex-1 py-4 px-3 space-y-0.5 overflow-y-auto">
       <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400 px-2 mb-3">Menu</p>
       {NAV.map(({ to, label, icon: Icon }) => (
-        <NavLink key={to} to={to} onClick={() => setMobile(false)}
+        <NavLink key={to} to={to}
           className={({ isActive }) =>
             `flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-medium transition-all group
             ${isActive ? "bg-rose-50 text-rose-700 border-l-[3px] border-rose-500" : "text-gray-500 hover:bg-gray-50 hover:text-gray-800"}`
@@ -78,7 +81,6 @@ function SidebarContent({ hopitalNom, setMobile, initiales, nom, logout }) {
 
 export default function AdminHopitalDashboard() {
   const navigate = useNavigate();
-  const [mobile,     setMobile]     = useState(false);
   const [hopitalNom, setHopitalNom] = useState("");
   const [notifs,     setNotifs]     = useState(() => JSON.parse(localStorage.getItem("medconnect_secretaire_notifications") || "[]")); // lues dès le premier affichage
   const [showNotifs, setShowNotifs] = useState(false);
@@ -117,42 +119,19 @@ export default function AdminHopitalDashboard() {
   const logout = async () => { await deconnexion(); navigate("/login"); };
 
   return (
-    <div className="flex min-h-screen bg-slate-50">
-      <AnimatePresence>
-        {mobile && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/50 z-40 md:hidden" onClick={() => setMobile(false)}
-          />
-        )}
-      </AnimatePresence>
+    <div className="flex min-h-screen bg-slate-50 avec-barre-md">
 
       <aside className="hidden md:flex flex-col fixed top-0 left-0 bottom-0 w-[230px] z-50 shadow-sm">
-        <SidebarContent hopitalNom={hopitalNom} setMobile={setMobile} initiales={initiales} nom={nom} logout={logout} />
+        <SidebarContent hopitalNom={hopitalNom} initiales={initiales} nom={nom} logout={logout} />
       </aside>
 
-      <AnimatePresence>
-        {mobile && (
-          <motion.aside initial={{ x: -230 }} animate={{ x: 0 }} exit={{ x: -230 }}
-            transition={{ type: "spring", stiffness: 300, damping: 30 }}
-            className="flex md:hidden flex-col fixed top-0 left-0 bottom-0 w-[230px] z-50 shadow-xl"
-          >
-            <button onClick={() => setMobile(false)}
-              className="absolute top-4 right-4 w-7 h-7 rounded-lg bg-gray-100 text-gray-500 flex items-center justify-center">
-              <X size={14} />
-            </button>
-            <SidebarContent hopitalNom={hopitalNom} setMobile={setMobile} initiales={initiales} nom={nom} logout={logout} />
-          </motion.aside>
-        )}
-      </AnimatePresence>
 
       <div className="flex-1 flex flex-col min-h-screen md:ml-[230px]">
-        <header className="h-14 bg-rose-600 flex items-center justify-between px-5 sticky top-0 z-30 shadow-md">
-          <motion.button whileTap={{ scale: 0.9 }}
-            className="md:hidden w-9 h-9 rounded-xl bg-white/20 text-white flex items-center justify-center"
-            onClick={() => setMobile(!mobile)}
-          >
-            <Menu size={18} />
-          </motion.button>
+        <header className="h-14 bg-rose-600 flex items-center justify-between px-4 sm:px-5 sticky top-0 z-30 shadow-md">
+          <div className="md:hidden flex items-center gap-2">
+            <img src="/favicon.svg" alt="" className="w-8 h-8 rounded-lg" />
+            <span className="text-[16px] font-extrabold text-white tracking-tight">Med<span className="text-rose-100">Connect</span></span>
+          </div>
           <div className="flex items-center gap-2 ml-auto">
 
             {/* Cloche notifications secrétaire */}
@@ -248,12 +227,22 @@ export default function AdminHopitalDashboard() {
             </div>
           </div>
         </header>
-        <main className="flex-1 p-5 lg:p-6">
+        <main className="flex-1 p-4 sm:p-5 lg:p-6 marge-barre min-w-0">
           <div className="max-w-[1100px]">
             <Outlet />
           </div>
         </main>
       </div>
+
+      <BarreOnglets
+        elements={ONGLETS}
+        principaux={PRINCIPAUX}
+        badges={{}}
+        masquerA="md"
+        titre="Administration de l'hôpital"
+        accent="text-rose-600"
+        onDeconnexion={logout}
+      />
     </div>
   );
 }

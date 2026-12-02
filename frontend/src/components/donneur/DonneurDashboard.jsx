@@ -2,28 +2,31 @@ import { useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "motion/react";
 import { deconnexion } from "../../auth.js";
+import BarreOnglets from "../BarreOnglets.jsx";
 import {
   LayoutDashboard, Droplets, User, LogOut,
-  Menu, X, Heart, Bell, CheckCircle2, ShieldCheck,
+  Bell, CheckCircle2, ShieldCheck,
 } from "lucide-react";
 
 const NAV = [
-  { to: "accueil",  icon: LayoutDashboard, label: "Tableau de bord" },
-  { to: "don-sang", icon: Droplets,        label: "Don de sang"     },
-  { to: "acces",    icon: ShieldCheck,     label: "Accès au dossier" },
-  { to: "profil",   icon: User,            label: "Mon profil"      },
+  { to: "accueil",  icon: LayoutDashboard, label: "Tableau de bord", court: "Accueil" },
+  { to: "don-sang", icon: Droplets,        label: "Don de sang", court: "Don"     },
+  { to: "acces",    icon: ShieldCheck,     label: "Accès au dossier", court: "Accès" },
+  { to: "profil",   icon: User,            label: "Mon profil", court: "Profil"      },
 ];
 
-// Menu latéral (bureau et mobile) : défini hors du composant principal pour ne pas être recréé à chaque rendu.
-function SidebarContent({ setMobile, initiales, nom, logout }) {
+// Barre du bas sur téléphone : raccourcis principaux + « Plus » (le reste du menu et la déconnexion)
+const ONGLETS = NAV.map(({ to, ...n }) => ({ cle: to, ...n }));
+const PRINCIPAUX = ["accueil", "don-sang", "acces", "profil"];
+
+// Menu latéral (bureau) : défini hors du composant principal pour ne pas être recréé à chaque rendu.
+function SidebarContent({ initiales, nom, logout }) {
   return (
   <div className="flex flex-col h-full bg-red-500 border-r border-red-400">
 
     {/* Brand */}
     <div className="px-5 py-5 flex items-center gap-3 border-b border-white/20">
-      <div className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center flex-shrink-0 shadow-md shadow-red-900/20">
-        <Heart size={17} className="text-white" />
-      </div>
+      <img src="/favicon.svg" alt="" className="w-9 h-9 rounded-xl flex-shrink-0 shadow-md" />
       <div>
         <div className="text-[14px] font-extrabold text-white tracking-tight">MedConnect</div>
         <div className="text-[10px] text-white/60 font-semibold">Espace Donneur</div>
@@ -34,7 +37,7 @@ function SidebarContent({ setMobile, initiales, nom, logout }) {
     <nav className="flex-1 py-4 px-3 space-y-0.5 overflow-y-auto">
       <p className="text-[10px] font-bold uppercase tracking-widest text-white/40 px-2 mb-3">Menu</p>
       {NAV.map(({ to, label, icon: Icon }) => (
-        <NavLink key={to} to={to} onClick={() => setMobile(false)}
+        <NavLink key={to} to={to}
           className={({ isActive }) =>
             `flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-medium transition-all group
             ${isActive
@@ -80,7 +83,6 @@ function SidebarContent({ setMobile, initiales, nom, logout }) {
 
 export default function DonneurLayout() {
   const navigate = useNavigate();
-  const [mobile,     setMobile]     = useState(false);
   const [notifs,     setNotifs]     = useState(() => JSON.parse(localStorage.getItem("medconnect_donneur_notifications") || "[]")); // lues dès le premier affichage
   const [showNotifs, setShowNotifs] = useState(false);
 
@@ -108,50 +110,24 @@ export default function DonneurLayout() {
   /* ── Sidebar (inverse admin hôpital : colorée au lieu de blanche) ── */
 
   return (
-    <div className="flex min-h-screen bg-slate-50">
+    <div className="flex min-h-screen bg-slate-50 avec-barre-md">
 
-      {/* Overlay mobile */}
-      <AnimatePresence>
-        {mobile && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/50 z-40 md:hidden"
-            onClick={() => setMobile(false)}
-          />
-        )}
-      </AnimatePresence>
 
       {/* Sidebar desktop */}
       <aside className="hidden md:flex flex-col fixed top-0 left-0 bottom-0 w-[230px] z-50 shadow-sm">
-        <SidebarContent setMobile={setMobile} initiales={initiales} nom={nom} logout={logout} />
+        <SidebarContent initiales={initiales} nom={nom} logout={logout} />
       </aside>
 
-      {/* Sidebar mobile */}
-      <AnimatePresence>
-        {mobile && (
-          <motion.aside initial={{ x: -230 }} animate={{ x: 0 }} exit={{ x: -230 }}
-            transition={{ type: "spring", stiffness: 300, damping: 30 }}
-            className="flex md:hidden flex-col fixed top-0 left-0 bottom-0 w-[230px] z-50 shadow-xl"
-          >
-            <button onClick={() => setMobile(false)}
-              className="absolute top-4 right-4 w-7 h-7 rounded-lg bg-white/20 text-white flex items-center justify-center">
-              <X size={14} />
-            </button>
-            <SidebarContent setMobile={setMobile} initiales={initiales} nom={nom} logout={logout} />
-          </motion.aside>
-        )}
-      </AnimatePresence>
 
       {/* Main */}
       <div className="flex-1 flex flex-col min-h-screen md:ml-[230px]">
 
         {/* Header blanc (inverse de l'admin hôpital qui a header coloré) */}
-        <header className="h-14 bg-white border-b border-gray-200 flex items-center justify-between px-5 sticky top-0 z-30 shadow-sm">
-          <motion.button whileTap={{ scale: 0.9 }}
-            className="md:hidden w-9 h-9 rounded-xl bg-gray-100 text-gray-600 flex items-center justify-center"
-            onClick={() => setMobile(!mobile)}
-          >
-            <Menu size={18} />
-          </motion.button>
+        <header className="h-14 bg-white border-b border-gray-200 flex items-center justify-between px-4 sm:px-5 sticky top-0 z-30 shadow-sm">
+          <div className="md:hidden flex items-center gap-2">
+            <img src="/favicon.svg" alt="" className="w-8 h-8 rounded-lg" />
+            <span className="text-[16px] font-extrabold text-gray-900 tracking-tight">Med<span className="text-red-600">Connect</span></span>
+          </div>
 
           <div className="flex items-center gap-2 ml-auto">
 
@@ -249,12 +225,22 @@ export default function DonneurLayout() {
         </header>
 
         {/* Content */}
-        <main className="flex-1 p-5 lg:p-6">
+        <main className="flex-1 p-4 sm:p-5 lg:p-6 marge-barre min-w-0">
           <div className="max-w-[1100px]">
             <Outlet />
           </div>
         </main>
       </div>
+
+      <BarreOnglets
+        elements={ONGLETS}
+        principaux={PRINCIPAUX}
+        badges={{}}
+        masquerA="md"
+        titre="Espace donneur"
+        accent="text-red-600"
+        onDeconnexion={logout}
+      />
     </div>
   );
 }

@@ -42,6 +42,7 @@ import AdminHopitalRDV      from "./components/adminHopital/pages/RendezVous.jsx
 import AdminHopitalPatients from "./components/adminHopital/pages/Patients.jsx";
 import NotFound from "./components/NotFound.jsx";
 import BandeauErreur from "./components/BandeauErreur.jsx";
+import BandeauInstallation from "./components/BandeauInstallation.jsx";
 
 // ─────────────────────────────────────────────
 // Guard pages publiques : redirige si déjà connecté
@@ -189,6 +190,7 @@ export default function App() {
         <Route path="*" element={<NotFound />} />
       </Routes>
       <BandeauErreur />
+      <BandeauInstallation />
     </BrowserRouter>
   );
 }
