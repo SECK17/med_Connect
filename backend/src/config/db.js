@@ -30,6 +30,9 @@ const ssl = process.env.DB_SSL ? process.env.DB_SSL === 'true' : !!url;
 
 const options = {
   dialect: 'postgres',
+  // Pilote passé explicitement : Sequelize le charge sinon par un require dynamique que
+  // Vercel ne détecte pas, et la fonction en ligne plantait au démarrage (pg absent).
+  dialectModule: require('pg'),
   logging: false,
   // Supabase présente un certificat signé par sa propre autorité : chiffré, mais non vérifié
   dialectOptions: ssl ? { ssl: { require: true, rejectUnauthorized: false } } : {},
