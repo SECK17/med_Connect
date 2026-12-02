@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="MedConnect">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3B82F6"/>
+      <stop offset="1" stop-color="#1D4ED8"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- Anneau de connexion -->
+  <circle cx="256" cy="256" r="170" fill="none" stroke="#FFFFFF" stroke-opacity=".28" stroke-width="14"/>
+  <circle cx="376" cy="136" r="26" fill="#FFFFFF"/>
+  <circle cx="136" cy="376" r="26" fill="#FFFFFF"/>
+  <!-- Croix médicale -->
+  <path fill="#FFFFFF" d="M216 120h80a20 20 0 0 1 20 20v76h76a20 20 0 0 1 20 20v80a20 20 0 0 1-20 20h-76v76a20 20 0 0 1-20 20h-80a20 20 0 0 1-20-20v-76h-76a20 20 0 0 1-20-20v-80a20 20 0 0 1 20-20h76v-76a20 20 0 0 1 20-20z"/>
+  <!-- Goutte de sang -->
+  <path fill="#DC2626" d="M256 208c0 0-38 42-38 70a38 38 0 0 0 76 0c0-28-38-70-38-70z"/>
+</svg>

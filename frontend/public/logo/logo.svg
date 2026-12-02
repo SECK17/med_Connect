@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 300" role="img" aria-label="MedConnect">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3B82F6"/>
+      <stop offset="1" stop-color="#1D4ED8"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(22 22) scale(.5)">
+    <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+    <circle cx="256" cy="256" r="170" fill="none" stroke="#FFFFFF" stroke-opacity=".28" stroke-width="14"/>
+    <circle cx="376" cy="136" r="26" fill="#FFFFFF"/>
+    <circle cx="136" cy="376" r="26" fill="#FFFFFF"/>
+    <path fill="#FFFFFF" d="M216 120h80a20 20 0 0 1 20 20v76h76a20 20 0 0 1 20 20v80a20 20 0 0 1-20 20h-76v76a20 20 0 0 1-20 20h-80a20 20 0 0 1-20-20v-76h-76a20 20 0 0 1-20-20v-80a20 20 0 0 1 20-20h76v-76a20 20 0 0 1 20-20z"/>
+    <path fill="#DC2626" d="M256 208c0 0-38 42-38 70a38 38 0 0 0 76 0c0-28-38-70-38-70z"/>
+  </g>
+  <text x="320" y="186" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="124" font-weight="800" letter-spacing="-3">
+    <tspan fill="#0F172A">Med</tspan><tspan fill="#2563EB">Connect</tspan>
+  </text>
+  <text x="324" y="242" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="34" font-weight="600" fill="#64748B" letter-spacing="1">Votre santé, connectée</text>
+</svg>
