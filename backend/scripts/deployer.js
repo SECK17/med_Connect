@@ -31,6 +31,7 @@ const { migrer } = require('../src/db/migrations');
 const { verifierSchema } = require('../src/db/verifierSchema');
 const { seedHopitaux } = require('../src/db/seed');
 const stockage = require('../src/services/stockage');
+const { configurerVapid } = require('../src/services/pushService');
 
 // Supabase publie les tables du schéma public par son API REST (clé « anon », publique).
 // MedConnect ne s'en sert pas : tout passe par l'API Express. On active la sécurité par
@@ -59,6 +60,8 @@ const fermerApiPublique = async () => {
     await seedHopitaux();
     console.log(`✅ Tables fermées à l'API publique de Supabase : ${await fermerApiPublique()}`);
     console.log(`✅ Stockage des fichiers : ${await stockage.preparer()}`);
+    const vapid = configurerVapid();
+    console.log(vapid ? `⚠️  Notifications push désactivées : ${vapid}` : '✅ Notifications push configurées');
     await sequelize.close();
   } catch (err) {
     console.error('❌ Préparation du déploiement impossible :', err.message);

@@ -4,10 +4,11 @@
 // des données et la traçabilité sont faits par les middlewares déclarés dans
 // routes/pushRoutes.js, avant l'appel de ces fonctions.
 const PushSubscription = require('../models/PushSubscription');
+const { pushActif, lireVapid } = require('../services/pushService');
 
 // GET /api/push/vapid-public-key
 const clePublique = (req, res) => {
-  res.json({ publicKey: process.env.VAPID_PUBLIC_KEY });
+  res.json({ publicKey: pushActif() ? lireVapid().publique : null });
 };
 
 // POST /api/push/subscribe

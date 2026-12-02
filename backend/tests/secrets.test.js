@@ -33,3 +33,22 @@ describe('Contrôle des secrets au démarrage', () => {
     assert.doesNotThrow(() => verifierSecrets({ NODE_ENV: 'production', JWT_SECRET: FORT }));
   });
 });
+
+describe('Clés des notifications push (VAPID)', () => {
+  const { configurerVapid, lireVapid } = require('../src/services/pushService');
+  const { publicKey, privateKey } = require('web-push').generateVAPIDKeys();
+
+  test('des clés mal collées désactivent les notifications sans faire planter l’API', () => {
+    const env = { VAPID_EMAIL: 'mailto:a@b.sn', VAPID_PUBLIC_KEY: privateKey, VAPID_PRIVATE_KEY: publicKey };
+    let raison;
+    assert.doesNotThrow(() => { raison = configurerVapid(env); });
+    assert.match(raison, /clés VAPID invalides/);
+    assert.equal(configurerVapid({}), 'clés VAPID absentes');
+  });
+
+  test('espaces, guillemets et « mailto: » manquant sont corrigés', () => {
+    const env = { VAPID_EMAIL: ' a@b.sn ', VAPID_PUBLIC_KEY: ` "${publicKey}" `, VAPID_PRIVATE_KEY: `${privateKey}\n` };
+    assert.equal(configurerVapid(env), null);
+    assert.deepEqual(lireVapid(env), { sujet: 'mailto:a@b.sn', publique: publicKey, privee: privateKey });
+  });
+});

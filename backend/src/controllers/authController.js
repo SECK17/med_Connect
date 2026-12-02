@@ -19,9 +19,9 @@ const VERROU_PREMIER_ADMIN = 4815162342;
 
 // Comparaison en temps constant : la durée de la réponse ne renseigne pas sur le code
 const codeAdminValide = (code) => {
-  const attendu = process.env.ADMIN_CODE;
+  const attendu = (process.env.ADMIN_CODE || "").trim();
   if (!code || !attendu) return false;
-  const a = crypto.createHash("sha256").update(String(code)).digest();
+  const a = crypto.createHash("sha256").update(String(code).trim()).digest();
   const b = crypto.createHash("sha256").update(attendu).digest();
   return crypto.timingSafeEqual(a, b);
 };
