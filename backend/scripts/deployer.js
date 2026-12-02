@@ -52,6 +52,12 @@ const fermerApiPublique = async () => {
 (async () => {
   try {
     verifierSecrets();
+    // Pour comparer avec la valeur notée ailleurs sans afficher le code : 6 caractères
+    // d'empreinte SHA-256 (ne permettent pas de retrouver le code).
+    const code = (process.env.ADMIN_CODE || '').trim();
+    console.log(code
+      ? `✅ ADMIN_CODE défini : ${code.length} caractères, empreinte ${require('crypto').createHash('sha256').update(code).digest('hex').slice(0, 6)}`
+      : '⚠️  ADMIN_CODE non défini : la page /create-admin refusera tout code');
     await connectDB();
     const faites = await migrer();
     console.log(faites.length ? `✅ ${faites.length} migration(s) appliquée(s)` : '✅ Base à jour');
