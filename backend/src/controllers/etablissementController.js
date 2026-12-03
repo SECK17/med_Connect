@@ -1,7 +1,10 @@
 // controllers/etablissementController.js
 // Habillage des établissements (marque blanche) : lecture publique, gestion par le super admin.
 const path = require('path');
-const Etablissement = require('../models/Etablissement');
+const { QueryTypes } = require('sequelize');
+const { sequelize, Etablissement, Hopital, User, AdminHopital } = require('../models');
+const { compteParEmail } = require('../services/cloisonnement');
+const { envoyerInvitation, motDePasseProvisoire } = require('../services/invitations');
 const stockage = require('../services/stockage');
 const { resoudre, versPublic, urlLogo, PAR_DEFAUT, RESERVES } = require('../services/etablissements');
 
@@ -86,11 +89,26 @@ const versAdmin = (e) => ({
   created_at: e.created_at, updated_at: e.updated_at,
 });
 
+/** Chiffres de chaque établissement : hôpitaux, comptes par rôle, invitations en attente. */
+const statistiques = async () => {
+  const lignes = await sequelize.query(`
+    SELECT e.id,
+      (SELECT count(*) FROM hopitaux h WHERE h.etablissement_id = e.id)::int AS hopitaux,
+      count(u.id) FILTER (WHERE u.role = 'patient')::int       AS patients,
+      count(u.id) FILTER (WHERE u.role = 'donneur')::int       AS donneurs,
+      count(u.id) FILTER (WHERE u.role = 'medecin')::int       AS medecins,
+      count(u.id) FILTER (WHERE u.role = 'admin_hopital')::int AS admins,
+      count(u.id) FILTER (WHERE u.email_verifie = false)::int  AS "enAttente"
+    FROM etablissements e LEFT JOIN users u ON u.etablissement_id = e.id
+    GROUP BY e.id`, { type: QueryTypes.SELECT });
+  return new Map(lignes.map(({ id, ...stats }) => [id, stats]));
+};
+
 // GET /api/etablissements
 const lister = async (req, res) => {
   try {
-    const liste = await Etablissement.findAll({ order: [['nom', 'ASC']] });
-    res.json(liste.map(versAdmin));
+    const [liste, stats] = await Promise.all([Etablissement.findAll({ order: [['nom', 'ASC']] }), statistiques()]);
+    res.json(liste.map((e) => ({ ...versAdmin(e), stats: stats.get(e.id) })));
   } catch (err) {
     console.error('Erreur liste établissements:', err);
     res.status(500).json({ message: 'Erreur serveur.' });
@@ -140,15 +158,93 @@ const modifier = async (req, res) => {
       const conflit = await domaineDejaPris(domaines, e.id);
       if (conflit) return res.status(400).json({ message: `Le domaine ${conflit} est déjà utilisé par un autre établissement.` });
     }
+    const desactivation = actif === false && e.actif;
     await e.update({
       ...(nom !== undefined && { nom }),
       ...(couleur !== undefined && { couleur: couleur || null }),
       ...(domaines !== undefined && { domaines }),
       ...(actif !== undefined && { actif }),
     });
+    // Établissement désactivé (fin de contrat…) : tous ses comptes sont déconnectés sur-le-champ
+    if (desactivation) await deconnecterEtablissement(e.id);
     res.json(versAdmin(e));
   } catch (err) {
     console.error('Erreur modification établissement:', err);
+    res.status(500).json({ message: 'Erreur serveur.' });
+  }
+};
+
+/** Coupe toutes les sessions des comptes d'un établissement (jetons d'accès compris). */
+const deconnecterEtablissement = (etablissementId) => sequelize.transaction(async (transaction) => {
+  const opts = { replacements: { id: etablissementId }, transaction };
+  await sequelize.query(`
+    UPDATE refresh_tokens SET revoked_at = now(), revoked_reason = 'etablissement'
+    WHERE revoked_at IS NULL AND user_id IN (SELECT id FROM users WHERE etablissement_id = :id)`, opts);
+  await sequelize.query('UPDATE users SET token_version = token_version + 1 WHERE etablissement_id = :id', opts);
+});
+
+// GET /api/etablissements/:id — fiche : chiffres, hôpitaux et leurs administrateurs
+const detail = async (req, res) => {
+  try {
+    const e = await Etablissement.findByPk(req.params.id);
+    if (!e) return res.status(404).json({ message: 'Établissement introuvable.' });
+    const hopitaux = await Hopital.findAll({
+      where: { etablissement_id: e.id },
+      include: [{
+        model: AdminHopital, as: 'admins', required: false,
+        include: [{ model: User, as: 'user', attributes: ['id', 'nom', 'email', 'telephone', 'email_verifie'] }],
+      }],
+      order: [['nom', 'ASC']],
+    });
+    res.json({
+      ...versAdmin(e),
+      stats: (await statistiques()).get(e.id),
+      hopitaux: hopitaux.map((h) => ({
+        id: h.id, nom: h.nom, type: h.type, ville: h.ville,
+        admins: (h.admins || []).filter((a) => a.user).map((a) => ({
+          id: a.id, userId: a.user.id, nom: a.user.nom, email: a.user.email,
+          telephone: a.user.telephone, actif: a.user.email_verifie !== false,
+        })),
+      })),
+    });
+  } catch (err) {
+    console.error('Erreur fiche établissement:', err);
+    res.status(500).json({ message: 'Erreur serveur.' });
+  }
+};
+
+// POST /api/etablissements/:id/hopitaux — { hopital: {nom, type?, ville?, telephone?, adresse?}, admin: {nom, email, telephone?} }
+// Démarre un client en une fois : son hôpital et son administrateur, qui reçoit une invitation par email.
+const ajouterHopital = async (req, res) => {
+  try {
+    const e = await Etablissement.findByPk(req.params.id);
+    if (!e) return res.status(404).json({ message: 'Établissement introuvable.' });
+    const { hopital, admin } = req.body;
+
+    const resultat = await sequelize.transaction(async (transaction) => {
+      if (await Hopital.count({ where: { etablissement_id: e.id, nom: hopital.nom }, transaction })) {
+        return { refus: 'Un hôpital de ce nom existe déjà dans cet établissement.' };
+      }
+      if (await compteParEmail(admin.email, e.id, { transaction })) {
+        return { refus: 'Un compte existe déjà avec cet email dans cet établissement.' };
+      }
+      const h = await Hopital.create({ ...hopital, etablissement_id: e.id }, { transaction });
+      const user = await User.create({
+        nom: admin.nom, email: admin.email, telephone: admin.telephone || '—', role: 'admin_hopital',
+        etablissement_id: e.id, password: motDePasseProvisoire(), email_verifie: false,
+      }, { transaction });
+      await AdminHopital.create({ user_id: user.id, hopital_id: h.id, hopital_nom: h.nom }, { transaction });
+      return { h, user };
+    });
+    if (resultat.refus) return res.status(409).json({ message: resultat.refus });
+
+    envoyerInvitation(resultat.user, { hopital: resultat.h.nom });
+    res.status(201).json({
+      message: `« ${resultat.h.nom} » créé. Invitation envoyée à ${resultat.user.email}.`,
+      hopital: { id: resultat.h.id, nom: resultat.h.nom },
+    });
+  } catch (err) {
+    console.error('Erreur ajout hôpital:', err);
     res.status(500).json({ message: 'Erreur serveur.' });
   }
 };
@@ -181,4 +277,4 @@ const envoyerLogo = async (req, res) => {
   }
 };
 
-module.exports = { courant, logo, manifeste, lister, creer, modifier, envoyerLogo };
+module.exports = { courant, logo, manifeste, lister, detail, creer, modifier, ajouterHopital, envoyerLogo, deconnecterEtablissement };

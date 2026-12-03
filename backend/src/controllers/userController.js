@@ -3,15 +3,23 @@
 // Les contrôles d'accès (authentification, rôle, droits sur le dossier), la validation
 // des données et la traçabilité sont faits par les middlewares déclarés dans
 // routes/userRoutes.js, avant l'appel de ces fonctions.
-const { User, Patient, Medecin } = require("../models");
+const { User, Patient, Medecin, Etablissement } = require("../models");
 const { paginatedFindAll } = require("../utils/pagination");
 const { sendMedecinValide, sendMedecinRejete } = require("../services/emailService");
 
 // GET /api/users
 const lister = async (req, res) => {
   try {
+    // Filtres facultatifs : ?etablissement=<id> et ?role=<rôle>
+    const where = {};
+    const etab = parseInt(req.query.etablissement, 10);
+    if (Number.isInteger(etab) && etab > 0) where.etablissement_id = etab;
+    if (["patient", "donneur", "medecin", "admin_hopital", "admin"].includes(req.query.role)) where.role = req.query.role;
+
     const users = await paginatedFindAll(req, res, User, {
+      where,
       include: [
+        { model: Etablissement, as: "etablissement", attributes: ["id", "nom", "slug"] },
         {
           model: Patient,
           as: "profil_patient",
@@ -34,6 +42,9 @@ const lister = async (req, res) => {
       telephone: user.telephone,
       role: user.role,
       createdAt: user.createdAt,
+      // Marque blanche : établissement du compte ; actif = mot de passe choisi (invitation acceptée)
+      etablissement: user.etablissement ? { id: user.etablissement.id, nom: user.etablissement.nom, slug: user.etablissement.slug } : null,
+      actif: user.email_verifie !== false,
       // Pour médecins
       isVerified: user.profil_medecin ? user.profil_medecin.valide : null,
       specialite: user.profil_medecin ? user.profil_medecin.specialite : null,

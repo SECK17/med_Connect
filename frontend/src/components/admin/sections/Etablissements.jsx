@@ -1,5 +1,6 @@
 // Section « Établissements » (super admin) : les cliniques et hôpitaux clients de la plateforme,
-// avec leur habillage (nom, logo, couleur, adresses web). Marque blanche : chaque établissement
+// avec leur habillage (nom, logo, couleur, adresses web), leurs chiffres, et leurs hôpitaux
+// avec leurs administrateurs (ajoutés en une fois, administrateur invité par email). Marque blanche : chaque établissement
 // voit l'application à son nom.
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
@@ -7,6 +8,7 @@ import { Store, Plus, X, Loader2, Upload, ExternalLink, Pencil, Globe, Power } f
 import { API_URL } from "../../../config.js";
 import { signalerErreur } from "../../../utils/erreurs.js";
 import { teintes } from "../../../etablissement.js";
+import HopitauxClient, { ChiffresEtablissement } from "./HopitauxClient.jsx";
 
 const appeler = (chemin, options = {}) => fetch(`${API_URL}/api/etablissements${chemin}`, {
   ...options,
@@ -97,9 +99,10 @@ export default function Etablissements({ showToast }) {
   };
 
   const basculerActif = async (e) => {
+    if (e.actif && !window.confirm(`Désactiver « ${e.nom} » ? Tous ses comptes (administrateurs, médecins, patients) seront déconnectés et ne pourront plus se connecter jusqu'à sa réactivation.`)) return;
     try {
       await lire(await appeler(`/${e.id}`, { method: "PATCH", body: JSON.stringify({ actif: !e.actif }) }));
-      showToast(e.actif ? `« ${e.nom} » désactivé` : `« ${e.nom} » réactivé`);
+      showToast(e.actif ? `« ${e.nom} » désactivé : ses comptes ont été déconnectés` : `« ${e.nom} » réactivé`);
       charger();
     } catch (err) { showToast(err.message, "error"); }
   };
@@ -138,6 +141,7 @@ export default function Etablissements({ showToast }) {
                     <div className="text-[12px] text-gray-400">{e.parDefaut ? "Habillage par défaut" : `Identifiant : ${e.slug}`}</div>
                   </div>
                 </div>
+                <ChiffresEtablissement stats={e.stats} />
                 {e.domaines.length > 0 && (
                   <div className="flex flex-wrap gap-1">
                     {e.domaines.map((d) => <span key={d} className="inline-flex items-center gap-1 text-[11px] bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full"><Globe size={10} />{d}</span>)}
@@ -237,6 +241,8 @@ export default function Etablissements({ showToast }) {
                   </div>
                 </div>
               </div>
+
+              {modale.id && <HopitauxClient etablissementId={modale.id} showToast={showToast} onChange={charger} />}
 
               <div className="flex justify-end gap-2 px-5 py-4 border-t border-gray-100">
                 <button onClick={() => setModale(null)} className="px-4 py-2.5 rounded-xl text-[13px] font-semibold text-gray-600">Fermer</button>

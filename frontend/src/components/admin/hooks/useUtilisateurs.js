@@ -9,6 +9,7 @@ export default function useUtilisateurs({ token, showToast }) {
 
   const [userFilter, setUserFilter]   = useState("tous");
   const [userSearch, setUserSearch]   = useState("");
+  const [userEtab, setUserEtab]       = useState("tous"); // établissement (marque blanche)
   const [rejectModal, setRejectModal] = useState(null);
   const [deleteModal, setDeleteModal] = useState(null);
 
@@ -69,8 +70,13 @@ export default function useUtilisateurs({ token, showToast }) {
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
     .slice(0, 9);
 
+  // Établissements présents dans la liste des comptes (pour le filtre)
+  const etablissementsUsers = [...new Map(users.filter(u => u.etablissement).map(u => [u.etablissement.id, u.etablissement])).values()]
+    .sort((a, b) => a.nom.localeCompare(b.nom));
+
   const filteredUsers = users.filter(u => {
     if (userFilter !== "tous" && u.role !== userFilter) return false;
+    if (userEtab !== "tous" && String(u.etablissement?.id) !== String(userEtab)) return false;
     const q = userSearch.toLowerCase();
     if (q && !u.nom?.toLowerCase().includes(q) && !u.email?.toLowerCase().includes(q)) return false;
     return true;
@@ -85,6 +91,9 @@ export default function useUtilisateurs({ token, showToast }) {
     setUserFilter,
     userSearch,
     setUserSearch,
+    userEtab,
+    setUserEtab,
+    etablissementsUsers,
     rejectModal,
     setRejectModal,
     deleteModal,

@@ -4,7 +4,7 @@ const multer = require('multer');
 const { authenticate, authorize } = require('../middleware/authenticate');
 const { valider, verifierParamId } = require('../validation');
 const S = require('../validation/schemas');
-const { courant, logo, lister, creer, modifier, envoyerLogo } = require('../controllers/etablissementController');
+const { courant, logo, lister, detail, creer, modifier, ajouterHopital, envoyerLogo } = require('../controllers/etablissementController');
 
 const router = express.Router();
 router.param('id', verifierParamId);
@@ -27,6 +27,8 @@ router.get('/:slug/logo', valider({ params: S.etablissement.slug }), logo);
 // ── Super admin ──
 router.get('/', authenticate, authorize('admin'), lister);
 router.post('/', authenticate, authorize('admin'), valider({ body: S.etablissement.creer }), creer);
+router.get('/:id', authenticate, authorize('admin'), detail);
+router.post('/:id/hopitaux', authenticate, authorize('admin'), valider({ body: S.etablissement.ajouterHopital }), ajouterHopital);
 router.patch('/:id', authenticate, authorize('admin'), valider({ body: S.etablissement.modifier }), modifier);
 router.post('/:id/logo', authenticate, authorize('admin'), uploadLogo.single('logo'), envoyerLogo);
 

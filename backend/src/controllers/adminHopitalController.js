@@ -92,9 +92,9 @@ const creer = async (req, res) => {
   const t = await sequelize.transaction();
   try {
     const { nom, email, password, telephone, hopital_id } = req.body;
-    if (!nom || !email || !password || !hopital_id) {
+    if (!nom || !email || !hopital_id) {
       await t.rollback();
-      return res.status(400).json({ message: 'Champs requis : nom, email, password, hopital_id.' });
+      return res.status(400).json({ message: 'Champs requis : nom, email, hopital_id.' });
     }
 
     const hopital = await Hopital.findByPk(hopital_id, { transaction: t });
@@ -117,8 +117,13 @@ const creer = async (req, res) => {
       }
     }
 
+    // Sans mot de passe fourni : compte à activer par l'invitation envoyée par email
     const user = await User.create(
-      { nom, email, password, telephone: telephone || '—', role: 'admin_hopital', etablissement_id: hopital.etablissement_id },
+      {
+        nom, email, telephone: telephone || '—', role: 'admin_hopital', etablissement_id: hopital.etablissement_id,
+        password: password || motDePasseProvisoire(),
+        ...(!password && { email_verifie: false }),
+      },
       { transaction: t }
     );
 
@@ -128,7 +133,11 @@ const creer = async (req, res) => {
     );
 
     await t.commit();
-    res.status(201).json({ message: 'Admin hôpital créé.', userId: user.id, hopital: hopital.nom });
+    if (!password) envoyerInvitation(user, { hopital: hopital.nom });
+    res.status(201).json({
+      message: password ? 'Admin hôpital créé.' : `Admin hôpital créé. Invitation envoyée à ${user.email}.`,
+      userId: user.id, hopital: hopital.nom,
+    });
   } catch (err) {
     await t.rollback();
     console.error(err);
@@ -141,7 +150,7 @@ const lister = async (req, res) => {
   try {
     const admins = await paginatedFindAll(req, res, AdminHopital, {
       include: [
-        { model: User,    as: 'user',    attributes: ['id','nom','email','telephone'] },
+        { model: User,    as: 'user',    attributes: ['id','nom','email','telephone','email_verifie'] },
         { model: Hopital, as: 'hopital', attributes: ['id','nom','ville','type'] },
       ],
       order: [['created_at', 'DESC']],

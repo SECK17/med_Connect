@@ -105,6 +105,10 @@ const rafraichir = async (raw, req) => {
 
   // Les conditions de connexion restent vérifiées à chaque renouvellement
   if (user.email_verifie === false) return { erreur: 'EMAIL_NON_VERIFIE' };
+  // Établissement désactivé par le super admin : plus d'accès pour ses comptes
+  const { Etablissement } = require('../models');
+  const etab = await Etablissement.findByPk(user.etablissement_id, { attributes: ['actif'] });
+  if (etab && !etab.actif && user.role !== 'admin') return { erreur: 'ETABLISSEMENT_INACTIF' };
   if (user.role === 'medecin') {
     const m = await Medecin.findByPk(user.id, { attributes: ['valide'] });
     if (!m?.valide) {

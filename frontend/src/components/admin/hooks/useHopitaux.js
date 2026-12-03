@@ -26,7 +26,7 @@ export default function useHopitaux({ token, showToast }) {
   const [deletingHop, setDeletingHop]       = useState(null);
 
   // Formulaire création admin hôpital (inline dans le panel hôpital)
-  const [createForm, setCreateForm]   = useState({ nom: "", email: "", password: "", telephone: "" });
+  const [createForm, setCreateForm]   = useState({ nom: "", email: "", telephone: "" });
   const [creatingAdmin, setCreatingAdmin] = useState(false);
 
   const fetchHopitauxRdvStats = async () => {
@@ -56,7 +56,7 @@ export default function useHopitaux({ token, showToast }) {
     setSelectedHopital(hop);
     setHopitalTab("admin");
     setShowHopAdminCreate(false);
-    setCreateForm({ nom: "", email: "", password: "", telephone: "" });
+    setCreateForm({ nom: "", email: "", telephone: "" });
     setHopitalMedecins([]);
     setHopitalPatients([]);
     setHopRdvStats(null);
@@ -130,7 +130,7 @@ export default function useHopitaux({ token, showToast }) {
   };
 
   const createAdminHop = async () => {
-    if (!createForm.nom || !createForm.email || !createForm.password || !selectedHopital) return;
+    if (!createForm.nom || !createForm.email || !selectedHopital) return;
     setCreatingAdmin(true);
     try {
       const res = await fetch(`${API_URL}/api/admin-hopital`, {
@@ -139,9 +139,10 @@ export default function useHopitaux({ token, showToast }) {
         body: JSON.stringify({ ...createForm, hopital_id: selectedHopital.id }),
       });
       if (res.ok) {
-        showToast("Admin créé avec succès !");
+        const d = await res.json().catch(() => ({}));
+        showToast(d.message || "Admin créé avec succès !");
         setShowHopAdminCreate(false);
-        setCreateForm({ nom: "", email: "", password: "", telephone: "" });
+        setCreateForm({ nom: "", email: "", telephone: "" });
         fetchHopitalAdmins();
       } else {
         const d = await res.json();

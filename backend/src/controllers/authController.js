@@ -180,7 +180,13 @@ const login = async (req, res) => {
     // Même réponse, et même durée, que le compte existe ou non :
     // impossible de deviner quels emails sont inscrits.
     // Le compte est cherché dans l'établissement de l'adresse du site (comptes séparés par clinique)
-    const user = await trouverParEmail(email, await etablissementDe(req));
+    let user = await trouverParEmail(email, await etablissementDe(req));
+    // Le super admin (propriétaire de la plateforme) se connecte depuis n'importe quelle adresse,
+    // y compris l'aperçu ou le site d'une clinique
+    if (!user) {
+      const admin = await trouverParEmail(email, await idParDefaut());
+      if (admin?.role === "admin") user = admin;
+    }
     const isMatch = await bcrypt.compare(password, user ? user.password : HASH_FACTICE);
     if (!user || !isMatch) {
       return res.status(400).json({ message: "Email ou mot de passe incorrect." });

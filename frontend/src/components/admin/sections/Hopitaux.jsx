@@ -226,9 +226,15 @@ export default function Hopitaux({ hopitaux, openCreateHopital, hopitalAdmins, s
                                       <Phone size={11}/> {admin.user.telephone}
                                     </div>
                                   )}
-                                  <span className="inline-flex items-center gap-1 mt-2 bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold px-2 py-0.5 rounded-full">
-                                    <CheckCircle2 size={9}/> Admin actif
-                                  </span>
+                                  {admin.user.email_verifie === false ? (
+                                    <span className="inline-flex items-center gap-1 mt-2 bg-sky-50 border border-sky-200 text-sky-700 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                                      Invitation envoyée — pas encore activé
+                                    </span>
+                                  ) : (
+                                    <span className="inline-flex items-center gap-1 mt-2 bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                                      <CheckCircle2 size={9}/> Admin actif
+                                    </span>
+                                  )}
                                 </div>
                                 <button onClick={() => deleteAdminHop(admin.id)}
                                   className="p-2 text-gray-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors flex-shrink-0"
@@ -243,7 +249,6 @@ export default function Hopitaux({ hopitaux, openCreateHopital, hopitalAdmins, s
                                 {[
                                   { key: "nom",       label: "Nom complet *",   placeholder: "Ex: Kouyaté Mamadou",  type: "text"     },
                                   { key: "email",     label: "Email *",          placeholder: "admin@hopital.gn",     type: "email"    },
-                                  { key: "password",  label: "Mot de passe *",   placeholder: "Minimum 6 caractères", type: "password" },
                                   { key: "telephone", label: "Téléphone",        placeholder: "Ex: 620 00 00 00",     type: "text"     },
                                 ].map(({ key, label, placeholder, type }) => (
                                   <div key={key}>
@@ -255,12 +260,15 @@ export default function Hopitaux({ hopitaux, openCreateHopital, hopitalAdmins, s
                                     />
                                   </div>
                                 ))}
+                                <p className="text-[11px] text-gray-400">
+                                  L'administrateur recevra une invitation par email pour choisir son mot de passe.
+                                </p>
                                 <div className="flex gap-2 pt-1">
                                   <button onClick={createAdminHop}
-                                    disabled={creatingAdmin || !createForm.nom || !createForm.email || !createForm.password}
+                                    disabled={creatingAdmin || !createForm.nom || !createForm.email}
                                     className="flex-1 h-10 bg-indigo-950 hover:bg-indigo-900 disabled:opacity-50 text-white text-[13px] font-bold rounded-xl flex items-center justify-center gap-1.5 transition-colors"
                                   >
-                                    {creatingAdmin ? <Loader2 size={13} className="animate-spin"/> : <><Plus size={13}/> Créer</>}
+                                    {creatingAdmin ? <Loader2 size={13} className="animate-spin"/> : <><Plus size={13}/> Créer et inviter</>}
                                   </button>
                                   <button onClick={() => setShowHopAdminCreate(false)}
                                     className="h-10 px-4 bg-gray-100 hover:bg-gray-200 text-gray-700 text-[13px] rounded-xl transition-colors"
@@ -275,7 +283,7 @@ export default function Hopitaux({ hopitaux, openCreateHopital, hopitalAdmins, s
                                 <p className="text-[14px] font-semibold text-gray-700 mb-1">Aucun admin</p>
                                 <p className="text-[12px] text-gray-400 mb-5 text-center">Cet hôpital n'a pas encore d'admin assigné.</p>
                                 <button
-                                  onClick={() => { setShowHopAdminCreate(true); setCreateForm({ nom: "", email: "", password: "", telephone: "" }); }}
+                                  onClick={() => { setShowHopAdminCreate(true); setCreateForm({ nom: "", email: "", telephone: "" }); }}
                                   className="flex items-center gap-2 bg-indigo-950 hover:bg-indigo-900 text-white text-[13px] font-semibold px-5 py-2.5 rounded-xl transition-colors"
                                 >
                                   <Plus size={14}/> Assigner un admin

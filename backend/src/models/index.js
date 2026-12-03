@@ -106,6 +106,12 @@ DossierPartage.belongsTo(User, { foreignKey: 'medecin_id', as: 'medecin' });
 User.hasMany(DossierPartage, { foreignKey: 'patient_id', as: 'dossiersPartages' });
 User.hasMany(DossierPartage, { foreignKey: 'medecin_id', as: 'dossiersRecus' });
 
+// Établissement (marque blanche) — chaque compte et chaque hôpital appartient à un établissement
+User.belongsTo(Etablissement,    { foreignKey: 'etablissement_id', as: 'etablissement' });
+Hopital.belongsTo(Etablissement, { foreignKey: 'etablissement_id', as: 'etablissement' });
+Etablissement.hasMany(User,      { foreignKey: 'etablissement_id', as: 'utilisateurs' });
+Etablissement.hasMany(Hopital,   { foreignKey: 'etablissement_id', as: 'hopitaux' });
+
 // AdminHopital — lien entre user admin_hopital et un hôpital
 AdminHopital.belongsTo(User,    { foreignKey: 'user_id',    as: 'user' });
 AdminHopital.belongsTo(Hopital, { foreignKey: 'hopital_id', as: 'hopital' });

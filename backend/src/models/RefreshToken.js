@@ -15,7 +15,7 @@ const RefreshToken = sequelize.define('RefreshToken', {
   token_hash: { type: DataTypes.STRING(64), allowNull: false, unique: true },
   expires_at: { type: DataTypes.DATE, allowNull: false },
   revoked_at: { type: DataTypes.DATE, allowNull: true },
-  // 'rotation' | 'logout' | 'logout_all' | 'mot_de_passe' | 'reutilisation' | 'compte'
+  // 'rotation' | 'logout' | 'logout_all' | 'mot_de_passe' | 'reutilisation' | 'compte' | 'etablissement'
   revoked_reason: { type: DataTypes.STRING(20), allowNull: true },
   user_agent: { type: DataTypes.STRING(255), allowNull: true },
 }, {

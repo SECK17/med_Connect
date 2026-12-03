@@ -152,8 +152,9 @@ const hopital = {
     // Établissement client (marque blanche) ; MedConnect par défaut. Ignoré en modification.
     etablissement_id: z.preprocess(versVide, id('Établissement').optional()),
   }),
+  // Sans mot de passe : l'administrateur reçoit une invitation par email pour choisir le sien
   creerAdmin: objet({
-    nom: requis(100, 'Le nom'), email, password: motDePasse,
+    nom: requis(100, 'Le nom'), email, password: z.preprocess(versVide, motDePasse.optional()),
     telephone: z.preprocess(versVide, telephone.optional()),
     hopital_id: id('Hôpital'),
   }),
@@ -245,6 +246,14 @@ const etablissement = {
     actif: booleen('Actif').optional(),
   }),
   slug: z.object({ slug: slugEtablissement }),
+  // Un hôpital du client et son administrateur (invité par email, sans mot de passe ici)
+  ajouterHopital: objet({
+    hopital: hopital.enregistrer.omit({ etablissement_id: true }),
+    admin: objet({
+      nom: requis(100, 'Le nom'), email,
+      telephone: z.preprocess(versVide, telephone.optional()),
+    }),
+  }),
 };
 
 // ── Messagerie ───────────────────────────────────────────────

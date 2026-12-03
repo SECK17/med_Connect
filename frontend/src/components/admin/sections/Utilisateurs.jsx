@@ -1,9 +1,9 @@
 // Section « Utilisateurs » : tous les comptes, filtrés par rôle ou par recherche.
 import { motion } from "motion/react";
-import { Users, Clock, CheckCircle2, XCircle, Trash2, Search, Building2 } from "lucide-react";
+import { Users, Clock, CheckCircle2, XCircle, Trash2, Search, Building2, Store, Mail } from "lucide-react";
 import { ROLE_CFG } from "../constantes.js";
 
-export default function Utilisateurs({ stats, setUserFilter, userFilter, userSearch, setUserSearch, loading, filteredUsers, hopitalAdmins, hopitaux, handleValidate, setRejectModal, setDeleteModal }) {
+export default function Utilisateurs({ stats, setUserFilter, userFilter, userSearch, setUserSearch, userEtab = "tous", setUserEtab = () => {}, etablissementsUsers = [], loading, filteredUsers, hopitalAdmins, hopitaux, handleValidate, setRejectModal, setDeleteModal }) {
   return (
     <motion.div key="users" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="space-y-5">
       <div>
@@ -35,6 +35,13 @@ export default function Utilisateurs({ stats, setUserFilter, userFilter, userSea
             </button>
           ))}
         </div>
+        {etablissementsUsers.length > 1 && (
+          <select value={userEtab} onChange={e => setUserEtab(e.target.value)} aria-label="Établissement"
+            className="px-3 py-2 bg-white border border-gray-200 rounded-xl text-[13px] focus:outline-none focus:border-violet-400">
+            <option value="tous">Tous les établissements</option>
+            {etablissementsUsers.map(e => <option key={e.id} value={e.id}>{e.nom}</option>)}
+          </select>
+        )}
         <div className="relative flex-1 max-w-xs">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
           <input
@@ -75,6 +82,18 @@ export default function Utilisateurs({ stats, setUserFilter, userFilter, userSea
                       </span>
                     </div>
                     <div className="text-[11px] text-gray-400 truncate mt-0.5">{u.email}</div>
+                    <div className="flex items-center gap-1 flex-wrap mt-1">
+                      {u.etablissement && (
+                        <span className="flex items-center gap-1 text-[10px] text-indigo-700 bg-indigo-50 border border-indigo-100 px-1.5 py-0.5 rounded-full max-w-full">
+                          <Store size={9} /> <span className="truncate">{u.etablissement.nom}</span>
+                        </span>
+                      )}
+                      {u.actif === false && (
+                        <span className="flex items-center gap-1 text-[10px] text-sky-700 bg-sky-50 border border-sky-200 px-1.5 py-0.5 rounded-full">
+                          <Mail size={9} /> Invitation en attente
+                        </span>
+                      )}
+                    </div>
                     {u.role === "medecin" && (
                       <div className="space-y-1 mt-1.5">
                         <div className="flex items-center gap-1">
