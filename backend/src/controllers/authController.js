@@ -13,6 +13,8 @@ const tokens = require("../services/tokenService");
 const { ouvrirSession, revoquerTout } = tokens;
 const { sendBienvenue, sendVerificationEmail } = require("../services/emailService");
 const invitations = require("../services/invitations");
+const Patient = require("../models/Patient");
+const { resoudre, PAR_DEFAUT } = require("../services/etablissements");
 
 // Clé du verrou PostgreSQL pris pendant la création du premier admin
 const VERROU_PREMIER_ADMIN = 4815162342;
@@ -165,6 +167,45 @@ const register = (req, res) =>
     code: "INSCRIPTION_FERMEE",
     message: "Les comptes sont créés par votre établissement de santé. Adressez-vous à son accueil.",
   });
+
+// ══════════════════════════
+// PORTAIL PUBLIC : INSCRIPTION D'UN DONNEUR DE SANG
+// ══════════════════════════
+// Seule inscription ouverte à tous, et uniquement sur le portail public MedConnect (pas sur le
+// site d'une clinique). Le compte ne sert qu'au don de sang : rôle « donneur », établissement
+// MedConnect. L'email doit être confirmé avant la première connexion.
+const inscrireDonneur = async (req, res) => {
+  try {
+    const site = await resoudre(req);
+    if (site?.slug !== PAR_DEFAUT) {
+      return res.status(403).json({
+        code: "INSCRIPTION_FERMEE",
+        message: "L'inscription des donneurs se fait sur le portail public MedConnect.",
+      });
+    }
+    const { nom, email, password, telephone, groupeSanguin, adresse } = req.body;
+
+    const user = await sequelize.transaction(async (transaction) => {
+      if (await compteParEmail(email, site.id, { transaction })) return null;
+      const u = await User.create({
+        nom, email, password, telephone, role: "donneur", email_verifie: false, etablissement_id: site.id,
+      }, { transaction });
+      await Patient.create({
+        id: u.id, groupeSanguin, adresse: adresse || null, donneurDisponible: true,
+      }, { transaction });
+      return u;
+    });
+    // Même réponse si l'email existe déjà : on ne révèle pas qui est inscrit
+    const reponse = { message: "Inscription enregistrée. Confirmez votre adresse email pour activer votre compte donneur." };
+    if (!user) return res.status(201).json(reponse);
+
+    envoyerLienVerification(user).catch(() => {});
+    return res.status(201).json(reponse);
+  } catch (error) {
+    console.error("❌ ERREUR INSCRIPTION DONNEUR :", error.message);
+    return res.status(500).json({ message: "Erreur serveur." });
+  }
+};
 
 // ══════════════════════════
 // LOGIN
@@ -380,7 +421,7 @@ const logoutAll = async (req, res) => {
 };
 
 module.exports = {
-  register, login, createAdmin, createFirstAdmin,
+  register, inscrireDonneur, login, createAdmin, createFirstAdmin,
   forgotPassword, resetPassword, verifyEmail, resendVerification,
   refresh, logout, logoutAll,
 };

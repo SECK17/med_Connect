@@ -2,7 +2,7 @@
 const express = require('express');
 const router = express.Router();
 const {
-  register, login, createAdmin, createFirstAdmin,
+  register, inscrireDonneur, login, createAdmin, createFirstAdmin,
   forgotPassword, resetPassword, verifyEmail, resendVerification,
   refresh, logout, logoutAll,
 } = require('../controllers/authController');
@@ -16,6 +16,12 @@ const S = require('../validation/schemas');
  * voir POST /api/admin-hopital/comptes.
  */
 router.post('/register', register);
+
+/**
+ * POST /api/auth/inscription-donneur
+ * Portail public MedConnect : inscription d'un donneur de sang (email à confirmer)
+ */
+router.post('/inscription-donneur', valider({ body: S.auth.inscriptionDonneur }), inscrireDonneur);
 
 /**
  * POST /api/auth/login

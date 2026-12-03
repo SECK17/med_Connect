@@ -73,6 +73,7 @@ export default function AdminHopitalAlertes() {
     duree_heures: 72,
     latitude: null,
     longitude: null,
+    publique: false,
   });
 
   const token = sessionStorage.getItem("token");
@@ -121,7 +122,7 @@ export default function AdminHopitalAlertes() {
       if (res.ok) {
         load();
         setShowForm(false);
-        setForm({ groupe_sang: "O+", quantite: "", message: "", urgence: "Urgent", rayon_km: null, duree_heures: 72, latitude: null, longitude: null });
+        setForm({ groupe_sang: "O+", quantite: "", message: "", urgence: "Urgent", rayon_km: null, duree_heures: 72, latitude: null, longitude: null, publique: false });
         setGpsStatus(null);
       }
     } finally { setSaving(false); }
@@ -313,11 +314,18 @@ export default function AdminHopitalAlertes() {
                             {r.groupe_sanguin}
                           </span>
                         )}
+                        {r.portail_public && (
+                          <span className="text-[10px] font-semibold bg-sky-50 text-sky-700 border border-sky-100 px-1.5 py-0.5 rounded-full flex-shrink-0">
+                            Public
+                          </span>
+                        )}
                       </div>
-                      {r.telephone && (
+                      {r.telephone ? (
                         <div className="text-[11px] text-gray-500 flex items-center gap-1 mt-0.5">
                           <Phone size={9} /> {r.telephone}
                         </div>
+                      ) : r.portail_public && (
+                        <div className="text-[11px] text-gray-400 mt-0.5">Viendra directement à l'hôpital (téléphone non partagé)</div>
                       )}
                       <div className="text-[10px] text-gray-300 mt-0.5">
                         {new Date(r.date).toLocaleDateString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
@@ -482,6 +490,16 @@ export default function AdminHopitalAlertes() {
                     placeholder="Ex: Patient en salle d'opération, besoin urgent…"
                     rows={2} className={INPUT + " resize-none"} />
                 </div>
+
+                {/* Portail public MedConnect : au choix, alerte par alerte */}
+                <label className="flex items-start gap-3 bg-rose-50 border border-rose-100 rounded-xl px-3 py-2.5 cursor-pointer">
+                  <input type="checkbox" checked={form.publique} onChange={e => setForm(f => ({ ...f, publique: e.target.checked }))}
+                    className="mt-0.5 w-4 h-4 accent-rose-600" />
+                  <span className="text-[12px] text-gray-700 leading-snug">
+                    <strong>Diffuser aussi au public</strong> sur le portail MedConnect « Don de sang ».
+                    <span className="block text-gray-500">Les donneurs du public verront le besoin et l'adresse de l'hôpital. Leur téléphone ne vous sera transmis que s'ils acceptent d'être rappelés.</span>
+                  </span>
+                </label>
 
                 {/* Résumé donneurs ciblés */}
                 <div className="text-[11px] text-gray-400 bg-gray-50 rounded-lg px-3 py-2">

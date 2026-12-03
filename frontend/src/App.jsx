@@ -40,6 +40,7 @@ import AdminHopitalProfil   from "./components/adminHopital/pages/Profil.jsx";
 import AdminHopitalRDV      from "./components/adminHopital/pages/RendezVous.jsx";
 import AdminHopitalPatients from "./components/adminHopital/pages/Patients.jsx";
 import NotFound from "./components/NotFound.jsx";
+import PortailDonSang from "./components/public/PortailDonSang.jsx";
 import BandeauErreur from "./components/BandeauErreur.jsx";
 import BandeauInstallation from "./components/BandeauInstallation.jsx";
 
@@ -96,6 +97,8 @@ export default function App() {
         <Route path="/reset-password"  element={<PublicRoute><ResetPassword /></PublicRoute>} />
         <Route path="/activer-compte"  element={<PublicRoute><ResetPassword invitation /></PublicRoute>} />
         <Route path="/verify-email"    element={<VerifyEmail />} />
+        {/* Portail public MedConnect : besoins en sang et inscription des donneurs */}
+        <Route path="/don-de-sang"     element={<PortailDonSang />} />
         <Route path="/"             element={<PublicRoute><Navigate to="/login" replace /></PublicRoute>} />
 
         {/* ── Redirection automatique post-login ── */}

@@ -4,8 +4,10 @@ import { motion } from "motion/react";
 import { Mail, Lock, LogIn, AlertCircle, Clock, Heart, Stethoscope, Shield, Info } from "lucide-react";
 import { API_URL } from "../../config.js";
 import { LogoEtablissement, NomEtablissement } from "../Marque.jsx";
+import { useEtablissement } from "../../etablissement.js";
 
 export default function Login() {
+  const portailPublic = useEtablissement().marqueMedConnect;
   const [form, setForm]     = useState({ email: "", password: "" });
   const [error, setError]   = useState("");
   const [pending, setPending] = useState(false);
@@ -217,6 +219,12 @@ export default function Login() {
             Pas encore de compte ? Il est créé par votre établissement de santé :
             vous recevrez une invitation par email pour choisir votre mot de passe.
           </p>
+          {portailPublic && (
+            <Link to="/don-de-sang"
+              className="mt-4 flex items-center justify-center gap-2 text-[13px] font-semibold text-red-600 bg-red-50 hover:bg-red-100 border border-red-100 rounded-xl py-2.5">
+              <Heart size={14} /> Vous voulez donner votre sang ? Devenir donneur
+            </Link>
+          )}
         </motion.div>
       </div>
     </div>

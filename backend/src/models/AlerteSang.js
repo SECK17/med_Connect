@@ -44,6 +44,8 @@ const AlerteSang = sequelize.define('AlerteSang', {
   rayon_km:   { type: DataTypes.INTEGER, allowNull: true },
   duree_heures: { type: DataTypes.INTEGER, allowNull: true, comment: 'Durée de validité en heures (null = illimitée)' },
   expire_at:  { type: DataTypes.DATE, allowNull: true, comment: 'Date/heure d\'expiration automatique' },
+  // Diffusée aussi sur le portail public MedConnect (au choix de l'hôpital, à chaque alerte)
+  publique:   { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
 }, {
   tableName: 'alertes_sang',
   timestamps: true,

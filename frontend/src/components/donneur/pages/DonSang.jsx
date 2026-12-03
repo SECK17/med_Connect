@@ -69,15 +69,35 @@ export default function DonneurDonSang() {
     return () => clearInterval(interval);
   }, []);
 
-  const repondre = async (alerte) => {
-    // Enregistrer la réponse côté backend (traçabilité)
-    fetch(`${API_URL}/api/alertes-sang/${alerte.id}/repondre`, {
+  // Enregistre la réponse ; partagerTelephone : l'hôpital peut rappeler le donneur
+  const envoyerReponse = (alerteId, partagerTelephone) =>
+    fetch(`${API_URL}/api/alertes-sang/${alerteId}/repondre`, {
       method: "POST",
-      headers: { Authorization: `Bearer ${token}` },
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ partagerTelephone }),
     }).catch(() => {});
+
+  const basculerRappel = (partager) => {
+    setContactModal(m => ({ ...m, partagerTelephone: partager }));
+    setHistorique(h => h.map(r => (r.alerte_id === contactModal.alerte_id ? { ...r, telephone_partage: partager } : r)));
+    envoyerReponse(contactModal.alerte_id, partager);
+  };
+
+  const repondre = async (alerte) => {
+    // Déjà répondu : on garde son choix précédent (rappel autorisé ou non)
+    const precedente = historique.find(r => r.alerte_id === alerte.id);
+    if (!precedente) {
+      envoyerReponse(alerte.id, false);
+      setHistorique(h => [{
+        alerte_id: alerte.id, telephone_partage: false, date: new Date().toISOString(),
+        hopital_nom: alerte.hopital_nom, groupe_sang: alerte.groupe_sang, urgence: alerte.urgence, statut: alerte.statut,
+      }, ...h]);
+    }
     setMesReponses(prev => new Set([...prev, alerte.id]));
     // Ouvrir le modal de contact
     setContactModal({
+      alerte_id:   alerte.id,
+      partagerTelephone: !!precedente?.telephone_partage,
       hopital_nom: alerte.hopital_nom,
       groupe_sang: alerte.groupe_sang,
       telephone:   alerte.hopital?.telephone,
@@ -414,6 +434,15 @@ export default function DonneurDonSang() {
                     Rendez-vous directement à l'hôpital {contactModal.hopital_nom}.
                   </div>
                 )}
+                <label className="flex items-start gap-3 border border-gray-200 rounded-xl px-4 py-3 cursor-pointer">
+                  <input type="checkbox" checked={contactModal.partagerTelephone}
+                    onChange={e => basculerRappel(e.target.checked)}
+                    className="mt-0.5 w-4 h-4 accent-red-600" />
+                  <span className="text-[12px] text-gray-600 leading-snug">
+                    <strong className="text-gray-800">L'hôpital peut me rappeler</strong> : mon numéro de téléphone
+                    est transmis à cet hôpital, pour cette alerte seulement.
+                  </span>
+                </label>
               </div>
 
               {contactModal.telephone ? (

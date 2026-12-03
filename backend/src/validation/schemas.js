@@ -23,6 +23,12 @@ const auth = {
     adminCode: z.string({ error: 'Code administrateur requis.' }).min(1).max(200),
   }),
   admin: objet({ nom: requis(100, 'Le nom'), email, password: motDePasse, telephone }),
+  // Portail public MedConnect : seule inscription ouverte, et seulement comme donneur de sang
+  inscriptionDonneur: objet({
+    nom: requis(100, 'Le nom'), email, password: motDePasse, telephone,
+    groupeSanguin,
+    adresse: facultatif(200, 'La ville ou le quartier'),
+  }),
 };
 
 // ── Rendez-vous ──────────────────────────────────────────────
@@ -186,7 +192,11 @@ const alerte = {
     latitude, longitude,
     rayon_km: facultatifNb(1, 1000, 'Le rayon'),
     duree_heures: facultatifNb(1, 24 * 30, 'La durée'),
+    // Diffuser aussi sur le portail public MedConnect
+    publique: booleen('La diffusion publique').optional(),
   }),
+  // Réponse d'un donneur : autorise-t-il l'hôpital à le rappeler ?
+  reponse: objet({ partagerTelephone: booleen('Le partage du téléphone').optional() }),
   statut: objet({ statut: z.enum(['active', 'terminee', 'annulee'], { error: "Statut d'alerte invalide." }) }),
 };
 

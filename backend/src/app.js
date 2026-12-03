@@ -94,6 +94,7 @@ app.use('/api/push',             require('./routes/pushRoutes'));
 app.use('/api/evaluations',      require('./routes/evaluationRoutes'));
 app.use('/api/journal',          require('./routes/journalRoutes'));
 app.use('/api/etablissements',   require('./routes/etablissementRoutes'));
+app.use('/api/public',           require('./routes/publicRoutes'));
 // Manifeste d'installation sur téléphone : nom et logo de l'établissement de cette adresse
 app.get('/manifest.webmanifest', require('./controllers/etablissementController').manifeste);
 // Tâche quotidienne (Vercel Cron) : nettoyage des sessions, du journal et des compteurs

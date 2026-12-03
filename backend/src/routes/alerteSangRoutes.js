@@ -34,7 +34,7 @@ router.get('/moi', authenticate, authorize('admin_hopital'), listerMesAlertes);
 router.get('/donneur', authenticate, authorize('donneur'), listerPourDonneur);
 
 // ── Donneur/Patient : enregistrer une réponse ────────────────
-router.post('/:id/repondre', authenticate, authorize('donneur', 'patient'), repondre);
+router.post('/:id/repondre', authenticate, authorize('donneur', 'patient'), valider({ body: S.alerte.reponse }), repondre);
 
 // ── Mes réponses avec détails de l'alerte ────────────────────
 router.get('/mes-reponses', authenticate, mesReponses);
