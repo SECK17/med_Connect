@@ -17,6 +17,7 @@ const Evaluation         = require('./Evaluation');
 const DonneurReponse     = require('./DonneurReponse');
 const RefreshToken       = require('./RefreshToken');
 const JournalAcces       = require('./JournalAcces');
+const Etablissement      = require('./Etablissement');
 
 /**
  * Définition des relations entre les modèles
@@ -145,5 +146,6 @@ module.exports = {
   DonneurReponse,
   RefreshToken,
   JournalAcces,
+  Etablissement,
 };
 

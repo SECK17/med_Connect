@@ -3,6 +3,7 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { motion } from "motion/react";
 import { Mail, Lock, LogIn, AlertCircle, Clock, Heart, Stethoscope, Shield, Info } from "lucide-react";
 import { API_URL } from "../../config.js";
+import { LogoEtablissement, NomEtablissement } from "../Marque.jsx";
 
 export default function Login() {
   const [form, setForm]     = useState({ email: "", password: "" });
@@ -78,8 +79,8 @@ export default function Login() {
 
         {/* Logo */}
         <div className="relative z-10 flex items-center gap-3">
-          <img src="/favicon.svg" alt="" className="w-10 h-10 rounded-xl flex-shrink-0 shadow-md" />
-          <span className="text-xl font-extrabold text-white tracking-tight">MedConnect</span>
+          <LogoEtablissement className="w-10 h-10 rounded-xl flex-shrink-0 shadow-md" />
+          <span className="text-xl font-extrabold text-white tracking-tight"><NomEtablissement accent="text-blue-200" /></span>
         </div>
 
         {/* Texte principal */}
@@ -119,8 +120,8 @@ export default function Login() {
         >
           {/* Logo mobile */}
           <div className="flex items-center gap-2 mb-8 lg:hidden">
-            <img src="/favicon.svg" alt="" className="w-8 h-8 rounded-xl flex-shrink-0 shadow-md" />
-            <span className="text-lg font-bold text-gray-900">Med<span className="text-blue-600">Connect</span></span>
+            <LogoEtablissement className="w-8 h-8 rounded-xl flex-shrink-0 shadow-md" />
+            <span className="text-lg font-bold text-gray-900"><NomEtablissement accent="text-blue-600" /></span>
           </div>
 
           <h2 className="text-3xl font-extrabold text-gray-900 mb-1 tracking-tight">Connexion</h2>

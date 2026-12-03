@@ -7,6 +7,10 @@ import {
   Pill, Sparkles, Activity, Download, Heart, Shield,
 } from "lucide-react";
 import { API_URL } from "../../../config.js";
+import { etablissementActuel } from "../../../etablissement.js";
+
+// Centre un texte dans une largeur fixe (en-tête de la carte médicale)
+const centrer = (t, n) => { const x = t.slice(0, n); const g = Math.floor((n - x.length) / 2); return " ".repeat(g) + x + " ".repeat(n - x.length - g); };
 
 const STATS = [
   { key: "rdv",      label: "Rendez-vous", icon: Calendar,    bg: "bg-emerald-50", border: "border-emerald-100", ico: "bg-emerald-100 text-emerald-600", num: "text-emerald-700", to: "rendezvous", state: {} },
@@ -100,7 +104,7 @@ export default function Accueil() {
     const content = [
       "╔══════════════════════════════════════╗",
       "║         CARTE MÉDICALE               ║",
-      "║            MedConnect                ║",
+      `║${centrer(etablissementActuel().nom, 38)}║`,
       "╚══════════════════════════════════════╝",
       "",
       `Patient      : ${nom}`,
@@ -113,7 +117,7 @@ export default function Accueil() {
       `Traitements      : ${meds.length > 0 ? meds.join(", ") : "Aucun en cours"}`,
       "",
       "───────────────────────────────────────",
-      "Document confidentiel — MedConnect",
+      `Document confidentiel — ${etablissementActuel().nom}`,
     ].join("\n");
     const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
     const url  = URL.createObjectURL(blob);

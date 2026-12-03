@@ -27,7 +27,22 @@ body {
    et les écrans pleine hauteur (messagerie) la retirent de leur hauteur.
    Chaque espace indique à partir de quelle largeur il passe au menu latéral :
    .avec-barre-md (768 px) ou .avec-barre-lg (1024 px). */
-:root { --barre: 0px; }
+:root {
+  --barre: 0px;
+  /* Couleur de marque (classes « blue-* ») : bleu MedConnect par défaut, remplacé par la
+     couleur de l'établissement affiché (src/etablissement.js). Valeurs « R G B ». */
+  --marque-50: 239 246 255;
+  --marque-100: 219 234 254;
+  --marque-200: 191 219 254;
+  --marque-300: 147 197 253;
+  --marque-400: 96 165 250;
+  --marque-500: 59 130 246;
+  --marque-600: 37 99 235;
+  --marque-700: 29 78 216;
+  --marque-800: 30 64 175;
+  --marque-900: 30 58 138;
+  --marque-950: 23 37 84;
+}
 
 @media (max-width: 767.98px) {
   .avec-barre-md { --barre: calc(4rem + env(safe-area-inset-bottom)); }

@@ -20,6 +20,7 @@ import Hopitaux from "./sections/Hopitaux";
 import DonSang from "./sections/DonSang";
 import Demandes from "./sections/Demandes";
 import JournalAcces from "./sections/JournalAcces";
+import Etablissements from "./sections/Etablissements";
 import Toast from "./modales/Toast";
 import ModaleHopital from "./modales/ModaleHopital";
 import ModaleRejetDemande from "./modales/ModaleRejetDemande";
@@ -284,6 +285,10 @@ export default function AdminDashboard() {
 
             {section === "journal" && (
               <JournalAcces key="journal" {...etatJournal} users={etatUtilisateurs.users} />
+            )}
+
+            {section === "etablissements" && (
+              <Etablissements key="etablissements" showToast={showToast} />
             )}
 
           </AnimatePresence>

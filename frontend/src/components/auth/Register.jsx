@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "motion/react";
 import { User, Stethoscope, Droplets, ArrowLeft, ArrowRight, CheckCircle2, AlertCircle, Heart, Loader2, Shield } from "lucide-react";
 import { API_URL } from "../../config.js";
+import { LogoEtablissement, NomEtablissement } from "../Marque.jsx";
 
 const ROLES = [
   { value: "patient", label: "Patient",        icon: User,        desc: "Prenez des rendez-vous et gérez votre santé" },
@@ -116,7 +117,7 @@ export default function Register() {
           >
             <MobileLogo />
             <h2 className="text-2xl font-extrabold text-gray-900 mb-1 tracking-tight">Créer un compte</h2>
-            <p className="text-gray-400 text-sm mb-8">Quel est votre rôle sur MedConnect ?</p>
+            <p className="text-gray-400 text-sm mb-8">Quel est votre rôle sur <NomEtablissement simple /> ?</p>
 
             <div className="space-y-3 mb-6">
               {ROLES.map(({ value, label, icon: Icon, desc }) => (
@@ -292,14 +293,14 @@ function LeftPanel() {
 
       {/* Logo */}
       <div className="relative z-10 flex items-center gap-3">
-        <img src="/favicon.svg" alt="" className="w-10 h-10 rounded-xl flex-shrink-0 shadow-md" />
-        <span className="text-xl font-extrabold text-white tracking-tight">MedConnect</span>
+        <LogoEtablissement className="w-10 h-10 rounded-xl flex-shrink-0 shadow-md" />
+        <span className="text-xl font-extrabold text-white tracking-tight"><NomEtablissement accent="text-blue-200" /></span>
       </div>
 
       {/* Texte */}
       <div className="relative z-10">
         <h1 className="text-5xl font-extrabold text-white leading-tight mb-5 tracking-tight">
-          Rejoignez<br />MedConnect.
+          Rejoignez<br /><NomEtablissement simple />.
         </h1>
         <p className="text-blue-100 text-[15px] leading-relaxed max-w-sm">
           Créez votre compte et accédez à une plateforme de santé numérique adaptée à votre rôle.
@@ -328,8 +329,8 @@ function LeftPanel() {
 function MobileLogo() {
   return (
     <div className="flex items-center gap-2 mb-8 lg:hidden">
-      <img src="/favicon.svg" alt="" className="w-8 h-8 rounded-xl flex-shrink-0 shadow-md" />
-      <span className="text-lg font-bold text-gray-900">Med<span className="text-blue-600">Connect</span></span>
+      <LogoEtablissement className="w-8 h-8 rounded-xl flex-shrink-0 shadow-md" />
+      <span className="text-lg font-bold text-gray-900"><NomEtablissement accent="text-blue-600" /></span>
     </div>
   );
 }

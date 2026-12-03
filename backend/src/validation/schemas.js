@@ -221,6 +221,30 @@ const journal = {
   }),
 };
 
+// ── Établissements (marque blanche) ──────────────────────────
+const slugEtablissement = z.string({ error: "L'identifiant est obligatoire." }).trim().toLowerCase()
+  .regex(/^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/, {
+    error: "L'identifiant ne contient que des lettres minuscules, des chiffres et des tirets (2 à 40 caractères).",
+  })
+  .min(2, { error: "L'identifiant fait au moins 2 caractères." });
+const couleur = z.preprocess(versVide, z.string().trim().toLowerCase()
+  .regex(/^#[0-9a-f]{6}$/, { error: 'Couleur invalide (format #RRGGBB).' }).optional());
+const domaine = z.string().trim().toLowerCase()
+  .regex(/^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/, { error: 'Domaine invalide (ex. rdv.clinique.sn).' });
+const domaines = z.array(domaine, { error: 'Liste de domaines attendue.' }).max(10, { error: '10 domaines maximum.' })
+  .transform((l) => [...new Set(l)]);
+const etablissement = {
+  creer: objet({ nom: requis(120, 'Le nom'), slug: slugEtablissement, couleur, domaines: domaines.optional() }),
+  modifier: objet({
+    nom: requis(120, 'Le nom').optional(),
+    couleur: z.preprocess((v) => (v === '' ? null : v), z.union([z.null(), z.string().trim().toLowerCase()
+      .regex(/^#[0-9a-f]{6}$/, { error: 'Couleur invalide (format #RRGGBB).' })]).optional()),
+    domaines: domaines.optional(),
+    actif: booleen('Actif').optional(),
+  }),
+  slug: z.object({ slug: slugEtablissement }),
+};
+
 // ── Messagerie ───────────────────────────────────────────────
 const message = {
   envoi: objet({
@@ -231,7 +255,7 @@ const message = {
 };
 
 module.exports = {
-  journal, message,
+  journal, message, etablissement,
   auth, rendezvous, patient, ordonnance, consultation, partage, evaluation,
   medecin, demandeHopital, hopital, alerte, donneur, push, STATUTS_RDV,
 };

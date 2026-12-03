@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { motion } from "motion/react";
 import { CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 import { API_URL } from "../../config.js";
+import { LogoEtablissement, NomEtablissement } from "../Marque.jsx";
 
 export default function VerifyEmail() {
   const [params] = useSearchParams();
@@ -37,8 +38,8 @@ export default function VerifyEmail() {
         className="bg-white rounded-2xl shadow-xl border border-blue-100 p-12 max-w-md w-full text-center"
       >
         <div className="flex items-center justify-center gap-2 mb-8">
-          <img src="/favicon.svg" alt="" className="w-8 h-8 rounded-xl flex-shrink-0 shadow-md" />
-          <span className="text-lg font-bold text-gray-900">Med<span className="text-blue-600">Connect</span></span>
+          <LogoEtablissement className="w-8 h-8 rounded-xl flex-shrink-0 shadow-md" />
+          <span className="text-lg font-bold text-gray-900"><NomEtablissement accent="text-blue-600" /></span>
         </div>
 
         {status === "loading" && (

@@ -10,6 +10,7 @@ import { usePushNotifications } from "../../hooks/usePushNotifications";
 import { deconnexion } from "../../auth.js";
 import BarreOnglets from "../BarreOnglets.jsx";
 import { compterNonLus } from "../../utils/messages.js";
+import { LogoEtablissement, NomEtablissement } from "../Marque.jsx";
 const NAV = [
   { to: "accueil",        label: "Tableau de bord", court: "Accueil",  icon: LayoutDashboard },
   { to: "demandes",       label: "Demandes RDV", court: "Demandes",      icon: CalendarDays    },
@@ -32,9 +33,9 @@ function SidebarContent({ fetchUnreadMsg, unreadMsg, initiales, nom, logout }) {
 
     {/* Brand */}
     <div className="px-5 py-5 flex items-center gap-3 border-b border-gray-100">
-      <img src="/favicon.svg" alt="" className="w-9 h-9 rounded-xl flex-shrink-0 shadow-md" />
+      <LogoEtablissement className="w-9 h-9 rounded-xl flex-shrink-0 shadow-md" />
       <div>
-        <div className="text-[15px] font-extrabold text-gray-900 tracking-tight">MedConnect</div>
+        <div className="text-[15px] font-extrabold text-gray-900 tracking-tight"><NomEtablissement accent="text-blue-600" /></div>
         <div className="text-[10px] text-blue-600 font-semibold">Espace Médecin</div>
       </div>
     </div>
@@ -155,8 +156,8 @@ export default function MedecinLayout() {
         {/* Topbar — bleu foncé (inverse du patient) */}
         <header className="h-14 bg-blue-700 flex items-center justify-between px-4 sm:px-5 sticky top-0 z-30 shadow-md">
           <div className="md:hidden flex items-center gap-2">
-            <img src="/favicon.svg" alt="" className="w-8 h-8 rounded-lg" />
-            <span className="text-[16px] font-extrabold text-white tracking-tight">Med<span className="text-blue-200">Connect</span></span>
+            <LogoEtablissement className="w-8 h-8 rounded-lg" />
+            <span className="text-[16px] font-extrabold text-white tracking-tight"><NomEtablissement accent="text-blue-200" /></span>
           </div>
 
           <div className="flex items-center gap-2 ml-auto">

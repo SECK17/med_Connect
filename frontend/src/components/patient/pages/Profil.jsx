@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { User, Mail, Phone, MapPin, Calendar, Droplets, Pencil, Save, X, Camera, Lock, ShieldAlert, Plus } from "lucide-react";
 import { API_URL } from "../../../config.js";
 import DeconnexionPartout from "../../DeconnexionPartout.jsx";
+import { NomEtablissement } from "../../Marque.jsx";
 
 const DEFAULT_PROFILE = {
   name: "", email: "", phone: "", address: "", dob: "",
@@ -156,7 +157,7 @@ export default function Profil() {
           </div>
           <div>
             <div className="text-xl font-bold text-gray-900">{p.name || "Patient"}</div>
-            <div className="text-[13px] text-blue-600 font-medium mt-0.5">Patient · MedConnect</div>
+            <div className="text-[13px] text-blue-600 font-medium mt-0.5">Patient · <NomEtablissement simple /></div>
             <div className="flex items-center gap-1.5 text-[13px] text-gray-500 mt-1"><Mail size={12} /> {p.email || "—"}</div>
             <div className="flex items-center gap-1.5 text-[13px] text-gray-500 mt-0.5"><Phone size={12} /> {p.phone || "—"}</div>
             {p.bloodGroup && (

@@ -97,9 +97,9 @@ const valider = (schemas) => (req, res, next) => {
     if (!schema) continue;
     const resultat = schema.safeParse(req[partie] ?? {});
     if (!resultat.success) {
-      supprimerFichierRecu(req.file);
       const erreurs = formaterErreurs(resultat.error.issues, partie);
-      return res.status(400).json({ message: erreurs[0].message, erreurs });
+      // Le fichier refusé est supprimé avant la réponse : rien ne reste sur le disque
+      return supprimerFichierRecu(req.file).then(() => res.status(400).json({ message: erreurs[0].message, erreurs }));
     }
     // Express 5 : req.query est un getter, on le redéfinit explicitement
     Object.defineProperty(req, partie, { value: resultat.data, writable: true, configurable: true, enumerable: true });

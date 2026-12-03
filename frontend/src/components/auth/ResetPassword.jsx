@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "motion/react";
 import { Lock, KeyRound, AlertCircle, CheckCircle, ArrowLeft } from "lucide-react";
 import { API_URL } from "../../config.js";
+import { LogoEtablissement, NomEtablissement } from "../Marque.jsx";
 
 const inputClass =
   "w-full pl-9 pr-4 py-3 border border-gray-200 rounded-xl text-[14px] focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 bg-blue-50/50 focus:bg-white transition-colors";
@@ -51,8 +52,8 @@ export default function ResetPassword() {
         className="w-full max-w-md bg-white rounded-2xl shadow-xl border border-blue-100 p-10"
       >
         <div className="flex items-center gap-2 mb-8">
-          <img src="/favicon.svg" alt="" className="w-8 h-8 rounded-xl flex-shrink-0 shadow-md" />
-          <span className="text-lg font-bold text-gray-900">Med<span className="text-blue-600">Connect</span></span>
+          <LogoEtablissement className="w-8 h-8 rounded-xl flex-shrink-0 shadow-md" />
+          <span className="text-lg font-bold text-gray-900"><NomEtablissement accent="text-blue-600" /></span>
         </div>
 
         <h2 className="text-3xl font-extrabold text-gray-900 mb-1 tracking-tight">Nouveau mot de passe</h2>

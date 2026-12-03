@@ -10,6 +10,7 @@ import {
 import { deconnexion } from "../../auth.js";
 import { compterNonLus } from "../../utils/messages.js";
 import BarreOnglets from "../BarreOnglets.jsx";
+import { LogoEtablissement, NomEtablissement } from "../Marque.jsx";
 const NAV = [
   { to: "accueil",    icon: LayoutDashboard, label: "Tableau de bord", court: "Accueil" },
   { to: "rendezvous", icon: Calendar,        label: "Mes rendez-vous", court: "Rendez-vous" },
@@ -34,9 +35,9 @@ function SidebarContent({ fetchUnreadMsg, unreadMsg, initiales, nom, email, logo
 
     {/* Brand */}
     <div className="px-5 py-5 flex items-center gap-3 border-b border-blue-600">
-      <img src="/favicon.svg" alt="" className="w-9 h-9 rounded-xl flex-shrink-0 shadow-md ring-1 ring-white/30" />
+      <LogoEtablissement className="w-9 h-9 rounded-xl flex-shrink-0 shadow-md ring-1 ring-white/30" />
       <div>
-        <div className="text-[15px] font-extrabold text-white tracking-tight">MedConnect</div>
+        <div className="text-[15px] font-extrabold text-white tracking-tight"><NomEtablissement accent="text-blue-200" /></div>
         <div className="text-[10px] text-blue-200 font-semibold">Espace Patient</div>
       </div>
     </div>
@@ -159,8 +160,8 @@ export default function PatientLayout() {
         <header className="h-14 bg-white border-b border-gray-200 flex items-center justify-between px-4 sm:px-5 sticky top-0 z-30 shadow-sm">
           {/* Téléphone : logo à la place du menu (la navigation est dans la barre du bas) */}
           <div className="lg:hidden flex items-center gap-2">
-            <img src="/favicon.svg" alt="" className="w-8 h-8 rounded-lg" />
-            <span className="text-[16px] font-extrabold text-gray-900 tracking-tight">Med<span className="text-blue-600">Connect</span></span>
+            <LogoEtablissement className="w-8 h-8 rounded-lg" />
+            <span className="text-[16px] font-extrabold text-gray-900 tracking-tight"><NomEtablissement accent="text-blue-600" /></span>
           </div>
 
           <div className="flex items-center gap-2 ml-auto">

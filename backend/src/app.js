@@ -93,6 +93,9 @@ app.use('/api/messages',         require('./routes/messageRoutes'));
 app.use('/api/push',             require('./routes/pushRoutes'));
 app.use('/api/evaluations',      require('./routes/evaluationRoutes'));
 app.use('/api/journal',          require('./routes/journalRoutes'));
+app.use('/api/etablissements',   require('./routes/etablissementRoutes'));
+// Manifeste d'installation sur téléphone : nom et logo de l'établissement de cette adresse
+app.get('/manifest.webmanifest', require('./controllers/etablissementController').manifeste);
 // Tâche quotidienne (Vercel Cron) : nettoyage des sessions, du journal et des compteurs
 app.use('/api/taches',           require('./routes/tacheRoutes'));
 
@@ -110,7 +113,7 @@ app.use((req, res) => {
 app.use((err, req, res, next) => {
   if (err.name === 'MulterError') {
     const message = err.code === 'LIMIT_FILE_SIZE'
-      ? `Fichier trop volumineux (${FICHIER_MAX_MO} Mo maximum).`
+      ? (err.field === 'logo' ? 'Logo trop volumineux (1 Mo maximum).' : `Fichier trop volumineux (${FICHIER_MAX_MO} Mo maximum).`)
       : `Erreur d'upload : ${err.message}`;
     return res.status(400).json({ message });
   }

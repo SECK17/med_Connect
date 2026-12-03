@@ -1,10 +1,12 @@
-// Bandeau « Installer MedConnect » sur téléphone.
+// Bandeau « Installer <nom de l'établissement> » sur téléphone.
 // Android : bouton qui ouvre la fenêtre d'installation du navigateur.
 // iPhone : explication (Partager → Sur l'écran d'accueil), Safari n'ayant pas de bouton automatique.
 // Caché si l'application est déjà installée, ou pendant 30 jours après « Plus tard ».
 import { useEffect, useState } from "react";
 import { Share, PlusSquare, X } from "lucide-react";
 import { estInstallee, estAppareilApple, surInvitation, installer } from "../pwa.js";
+import { LogoEtablissement, NomEtablissement } from "./Marque.jsx";
+import { useEtablissement } from "../etablissement.js";
 
 const CLE = "medconnect_installation_refusee";
 const DELAI_MS = 30 * 24 * 3600 * 1000;
@@ -15,6 +17,7 @@ const refuseeRecemment = () => {
 };
 
 export default function BandeauInstallation() {
+  const { nom } = useEtablissement();
   const [android, setAndroid] = useState(false);
   const [masque, setMasque] = useState(() => estInstallee() || refuseeRecemment());
   const iphone = !masque && estAppareilApple();
@@ -31,13 +34,13 @@ export default function BandeauInstallation() {
   return (
     <div
       role="dialog"
-      aria-label="Installer MedConnect"
+      aria-label={`Installer ${nom}`}
       className="md:hidden fixed left-3 right-3 z-[60] bg-white rounded-2xl shadow-2xl border border-gray-100 p-3.5 flex items-start gap-3"
       style={{ bottom: "calc(0.75rem + var(--barre, 0px))" }}
     >
-      <img src="/favicon.svg" alt="" className="w-11 h-11 rounded-xl flex-shrink-0" />
+      <LogoEtablissement className="w-11 h-11 rounded-xl flex-shrink-0" />
       <div className="flex-1 min-w-0">
-        <p className="text-[14px] font-bold text-gray-900">Installer MedConnect</p>
+        <p className="text-[14px] font-bold text-gray-900">Installer <NomEtablissement simple /></p>
         {android ? (
           <p className="text-[12px] text-gray-500 leading-snug mt-0.5">
             Ajoutez l'application à votre écran d'accueil pour l'ouvrir en un geste.

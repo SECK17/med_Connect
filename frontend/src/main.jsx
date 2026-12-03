@@ -5,13 +5,17 @@ import './styles/Auth.css'
 import App from './App.jsx'
 import { initialiserSession } from './auth.js'
 import { enregistrerServiceWorker } from './pwa.js'
+import { chargerEtablissement } from './etablissement.js'
 
 // Notifications et installation comme application (Android)
 enregistrerServiceWorker()
 
-// Reprend la session (cookie de rafraîchissement) avant le premier rendu,
-// pour que les routes protégées voient l'utilisateur déjà connecté.
-initialiserSession().finally(() => {
+// Avant le premier rendu, en parallèle :
+//  - reprend la session (cookie de rafraîchissement), pour que les routes protégées voient
+//    l'utilisateur déjà connecté ;
+//  - charge l'habillage de l'établissement (nom, logo, couleur), pour ne pas afficher
+//    MedConnect puis la clinique.
+Promise.allSettled([initialiserSession(), chargerEtablissement()]).finally(() => {
   createRoot(document.getElementById('root')).render(
     <StrictMode>
       <App />

@@ -71,10 +71,10 @@ const supprimer = async (dossier, nom) => {
   await fs.promises.rm(path.join(DOSSIER_LOCAL, dossier, nom), { force: true });
 };
 
-/** Supprime le fichier reçu par multer (req.file) quand la requête est refusée. */
-const supprimerFichierRecu = (file) => {
+/** Supprime le fichier reçu par multer (req.file) quand la requête est refusée. Ne lève jamais. */
+const supprimerFichierRecu = async (file) => {
   if (!file?.dossier || !file?.filename) return;
-  supprimer(file.dossier, file.filename).catch((err) =>
+  await supprimer(file.dossier, file.filename).catch((err) =>
     console.error('[stockage] suppression impossible :', err.message));
 };
 

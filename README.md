@@ -1,8 +1,13 @@
 # MedConnect
 
 Plateforme web de santé qui relie patients, médecins, hôpitaux et donneurs de sang :
-prise de rendez-vous, dossier médical partagé, messagerie en temps réel et alertes de don
-de sang géolocalisées.
+prise de rendez-vous, dossier médical partagé, messagerie et alertes de don de sang
+géolocalisées.
+
+**Marque blanche** : chaque clinique ou hôpital client a sa propre interface, à son nom,
+avec son logo et sa couleur, reconnue par l'adresse web (`<identifiant>.<DOMAINE_PRINCIPAL>`
+ou un domaine propre). Le super admin gère les établissements (menu « Établissements ») ;
+`?etablissement=<identifiant>` donne un aperçu avant d'avoir un domaine.
 
 ## Fonctionnalités
 

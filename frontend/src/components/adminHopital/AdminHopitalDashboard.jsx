@@ -6,6 +6,7 @@ import { API_URL } from "../../config.js";
 
 import { deconnexion } from "../../auth.js";
 import BarreOnglets from "../BarreOnglets.jsx";
+import { LogoEtablissement, NomEtablissement } from "../Marque.jsx";
 const NAV = [
   { to: "accueil",     label: "Tableau de bord", court: "Accueil", icon: LayoutDashboard },
   { to: "rendezvous",  label: "Rendez-vous", court: "RDV",      icon: CalendarDays },
@@ -24,9 +25,9 @@ function SidebarContent({ hopitalNom, initiales, nom, logout }) {
   return (
   <div className="flex flex-col h-full bg-white border-r border-gray-200">
     <div className="px-5 py-5 flex items-center gap-3 border-b border-gray-100">
-      <img src="/favicon.svg" alt="" className="w-9 h-9 rounded-xl flex-shrink-0 shadow-md" />
+      <LogoEtablissement className="w-9 h-9 rounded-xl flex-shrink-0 shadow-md" />
       <div>
-        <div className="text-[14px] font-extrabold text-gray-900 tracking-tight">MedConnect</div>
+        <div className="text-[14px] font-extrabold text-gray-900 tracking-tight"><NomEtablissement accent="text-blue-600" /></div>
         <div className="text-[10px] text-rose-600 font-semibold">Admin Hôpital</div>
       </div>
     </div>
@@ -129,8 +130,8 @@ export default function AdminHopitalDashboard() {
       <div className="flex-1 flex flex-col min-h-screen md:ml-[230px]">
         <header className="h-14 bg-rose-600 flex items-center justify-between px-4 sm:px-5 sticky top-0 z-30 shadow-md">
           <div className="md:hidden flex items-center gap-2">
-            <img src="/favicon.svg" alt="" className="w-8 h-8 rounded-lg" />
-            <span className="text-[16px] font-extrabold text-white tracking-tight">Med<span className="text-rose-100">Connect</span></span>
+            <LogoEtablissement className="w-8 h-8 rounded-lg" />
+            <span className="text-[16px] font-extrabold text-white tracking-tight"><NomEtablissement accent="text-rose-100" /></span>
           </div>
           <div className="flex items-center gap-2 ml-auto">
 

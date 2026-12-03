@@ -65,8 +65,8 @@ const exigerSoiMemeOuAdmin = (param = 'id') => (req, res, next) => {
  * en cas de refus, le fichier déjà reçu est supprimé.
  */
 const exigerMedecinSuitPatientBody = async (req, res, next) => {
-  const refuser = (status, message) => {
-    supprimerFichierRecu(req.file);
+  const refuser = async (status, message) => {
+    await supprimerFichierRecu(req.file); // avant la réponse : rien ne reste sur le disque
     return res.status(status).json({ message });
   };
   try {
@@ -77,7 +77,7 @@ const exigerMedecinSuitPatientBody = async (req, res, next) => {
     }
     next();
   } catch (err) {
-    supprimerFichierRecu(req.file);
+    await supprimerFichierRecu(req.file);
     next(err);
   }
 };

@@ -9,6 +9,7 @@ import { ANNEE_MIN, ANNEE_MAX, DEFAULT } from "./profil/constantes.js";
 import InfosGenerales from "./profil/InfosGenerales";
 import InfosMedicales from "./profil/InfosMedicales";
 import HopitalExercice from "./profil/HopitalExercice";
+import { NomEtablissement } from "../../Marque.jsx";
 
 export default function MedecinProfil() {
   const [profile, setProfile] = useState(DEFAULT);
@@ -248,7 +249,7 @@ export default function MedecinProfil() {
           </div>
           <div>
             <div className="text-xl font-bold text-gray-900">Dr. {p.nom || "—"}</div>
-            <div className="text-[13px] text-blue-600 font-medium mt-0.5">{p.specialite || "Médecin"} · MedConnect</div>
+            <div className="text-[13px] text-blue-600 font-medium mt-0.5">{p.specialite || "Médecin"} · <NomEtablissement simple /></div>
             <div className="flex items-center gap-1.5 text-[13px] text-gray-500 mt-1"><Mail size={12} /> {p.email || "—"}</div>
             <div className="flex items-center gap-1.5 text-[13px] text-gray-500 mt-0.5"><Phone size={12} /> {p.telephone || "—"}</div>
             {experience != null && (
