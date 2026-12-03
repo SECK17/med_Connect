@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { motion } from "motion/react";
-import { Users, Search, Mail, MapPin } from "lucide-react";
+import { Users, Search, Mail, MapPin, UserPlus } from "lucide-react";
 import { API_URL } from "../../../config.js";
+import ModaleNouveauCompte, { InvitationEnAttente } from "../ModaleNouveauCompte.jsx";
 
 const GROUPES = ["Tous","A+","A-","B+","B-","AB+","AB-","O+","O-"];
 const GROUPE_COLOR = { "A+":"rose","A-":"rose","B+":"blue","B-":"blue","AB+":"violet","AB-":"violet","O+":"emerald","O-":"emerald" };
@@ -11,16 +12,22 @@ export default function AdminHopitalDonneurs() {
   const [loading,  setLoading]  = useState(true);
   const [groupe,   setGroupe]   = useState("Tous");
   const [search,   setSearch]   = useState("");
+  const [nouveau,  setNouveau]  = useState(null);
+  const [toast,    setToast]    = useState(null);
   const token = sessionStorage.getItem("token");
 
+  const recuperer = () => fetch(`${API_URL}/api/admin-hopital/donneurs`, {
+    headers: { Authorization: `Bearer ${token}` },
+  }).then(r => r.ok ? r.json() : []);
+
   useEffect(() => {
-    fetch(`${API_URL}/api/admin-hopital/donneurs`, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
-      .then(r => r.ok ? r.json() : [])
-      .then(setDonneurs)
-      .finally(() => setLoading(false));
+    recuperer().then(setDonneurs).finally(() => setLoading(false));
   }, []);
+
+  const showToast = (msg, type = "success") => {
+    setToast({ msg, type });
+    setTimeout(() => setToast(null), 3500);
+  };
 
   const filtered = donneurs.filter(d =>
     (groupe === "Tous" || d.groupe === groupe) &&
@@ -31,12 +38,31 @@ export default function AdminHopitalDonneurs() {
 
   return (
     <div className="space-y-5">
-      <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}>
-        <h1 className="text-[22px] font-bold text-gray-900 flex items-center gap-2">
-          <Users size={20} className="text-rose-500" /> Donneurs de sang
-        </h1>
-        <p className="text-sm text-gray-500 mt-0.5">{donneurs.length} donneur{donneurs.length !== 1 ? "s" : ""} enregistré{donneurs.length !== 1 ? "s" : ""}</p>
+      {toast && (
+        <div role="status" className={`fixed top-4 right-4 z-50 flex items-center gap-2 px-4 py-3 rounded-xl shadow-lg text-[13px] font-semibold border ${
+          toast.type === "error"
+            ? "bg-red-50 border-red-200 text-red-700"
+            : "bg-emerald-50 border-emerald-200 text-emerald-800"
+        }`}>
+          {toast.msg}
+        </div>
+      )}
+
+      <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="flex items-start justify-between gap-3 flex-wrap">
+        <div>
+          <h1 className="text-[22px] font-bold text-gray-900 flex items-center gap-2">
+            <Users size={20} className="text-rose-500" /> Donneurs de sang
+          </h1>
+          <p className="text-sm text-gray-500 mt-0.5">{donneurs.length} donneur{donneurs.length !== 1 ? "s" : ""} enregistré{donneurs.length !== 1 ? "s" : ""}</p>
+        </div>
+        <button type="button" onClick={() => setNouveau("donneur")}
+          className="h-10 px-4 bg-blue-700 hover:bg-blue-800 text-white text-[13px] font-semibold rounded-xl flex items-center gap-2 transition-colors flex-shrink-0">
+          <UserPlus size={15} /> Nouveau donneur
+        </button>
       </motion.div>
+
+      <ModaleNouveauCompte role={nouveau} onFermer={() => setNouveau(null)}
+        onCree={(msg) => { setNouveau(null); showToast(msg); recuperer().then(setDonneurs); }} />
 
       {/* Répartition par groupe */}
       <div className="grid grid-cols-4 lg:grid-cols-8 gap-2">
@@ -91,6 +117,7 @@ export default function AdminHopitalDonneurs() {
                     <MapPin size={9} /> {d.adresse}
                   </div>
                 )}
+                {d.actif === false && <InvitationEnAttente id={d.id} onMessage={showToast} />}
               </div>
               {d.groupe ? (
                 <div className={`w-12 h-12 rounded-xl bg-${color}-100 flex items-center justify-center flex-shrink-0`}>

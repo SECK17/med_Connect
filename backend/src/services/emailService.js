@@ -11,7 +11,10 @@ const transporter = nodemailer.createTransport({
   },
 });
 
-const FROM = `"MedConnect" <${process.env.EMAIL_USER}>`;
+// Nom d'expéditeur : celui de l'établissement (marque blanche), MedConnect par défaut
+const expediteur = (nom = "MedConnect") => `"${String(nom).replace(/["\\\r\n<>]/g, "")}" <${process.env.EMAIL_USER}>`;
+const echapper = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const { lienSite } = require("./etablissements");
 
 // Adresse du frontend pour les liens (1re URL si CLIENT_URL en contient plusieurs)
 const APP_URL = (process.env.CLIENT_URL || "http://localhost:5173").split(",")[0].trim().replace(/\/+$/, "");
@@ -59,16 +62,16 @@ const liensDansLogs = () =>
 const outbox = [];
 
 // ── Envoi générique (fire-and-forget) ───────────────────────
-function send(to, subject, html) {
+function send(to, subject, html, nomExpediteur) {
   // Lancé sans attendre par les contrôleurs : gardé en vie jusqu'à la fin de l'envoi (Vercel)
-  return enArrierePlan(envoyer(to, subject, html));
+  return enArrierePlan(envoyer(to, subject, html, nomExpediteur));
 }
 
-async function envoyer(to, subject, html) {
+async function envoyer(to, subject, html, nomExpediteur) {
   if (IS_TEST) { outbox.push({ to, subject }); return; }
   if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) return;
   try {
-    await transporter.sendMail({ from: FROM, to, subject, html });
+    await transporter.sendMail({ from: expediteur(nomExpediteur), to, subject, html });
     console.log(`[email] → ${to} : ${subject}`);
   } catch (err) {
     console.error(`[email] Erreur envoi vers ${to} :`, err.message);
@@ -261,8 +264,9 @@ async function sendRdvAnnule(emailPatient, nomPatient, nomMedecin, dateRdv) {
 }
 
 // ── 6. Réinitialisation du mot de passe ─────────────────────
-async function sendResetPassword(email, nom, token) {
-  const lien = `${APP_URL}/reset-password?token=${encodeURIComponent(token)}`;
+async function sendResetPassword(email, nom, token, etablissement) {
+  const lien = lienSite(etablissement, "/reset-password", { token });
+  const marque = etablissement?.nom || "MedConnect";
   if (IS_TEST) { outbox.push({ to: email, type: "reset-password", lien, token }); return; }
 
   // En développement sans SMTP configuré, on affiche le lien dans la console
@@ -273,7 +277,7 @@ async function sendResetPassword(email, nom, token) {
 
   const html = BASE + `
     <div style="background:linear-gradient(135deg,#3B82F6 0%,#3B82F6cc 100%);padding:36px 32px;text-align:center;">
-      <h1 style="color:#fff;margin:0;font-size:24px;font-weight:800;letter-spacing:-.5px;">MedConnect</h1>
+      <h1 style="color:#fff;margin:0;font-size:24px;font-weight:800;letter-spacing:-.5px;">${echapper(marque)}</h1>
       <p style="color:rgba(255,255,255,.75);margin:6px 0 0;font-size:13px;">Réinitialisation du mot de passe</p>
     </div>
 
@@ -295,12 +299,12 @@ async function sendResetPassword(email, nom, token) {
     </div>
   ` + FOOTER;
 
-  await send(email, "MedConnect — Réinitialisation du mot de passe", html);
+  await send(email, `${marque} — Réinitialisation du mot de passe`, html, marque);
 }
 
 // ── 7. Vérification de l'adresse email ──────────────────────
-async function sendVerificationEmail(email, nom, token) {
-  const lien = `${APP_URL}/verify-email?token=${encodeURIComponent(token)}`;
+async function sendVerificationEmail(email, nom, token, etablissement) {
+  const lien = lienSite(etablissement, "/verify-email", { token });
   if (IS_TEST) { outbox.push({ to: email, type: "verify-email", lien, token }); return; }
 
   if (liensDansLogs()) {
@@ -332,4 +336,47 @@ async function sendVerificationEmail(email, nom, token) {
   await send(email, "MedConnect — Confirmez votre adresse email", html);
 }
 
-module.exports = { outbox, sendBienvenue, sendMedecinValide, sendMedecinRejete, sendRdvConfirme, sendRdvAnnule, sendResetPassword, sendVerificationEmail };
+// ── 8. Invitation : compte créé par l'administrateur d'un hôpital ──
+// Le lien permet de choisir son mot de passe ; il confirme aussi l'adresse email.
+const ROLE_INVITATION = { patient: "patient", donneur: "donneur de sang", medecin: "médecin" };
+async function sendInvitation(email, nom, token, { etablissement, hopital, role } = {}) {
+  const lien = lienSite(etablissement, "/activer-compte", { token });
+  if (IS_TEST) { outbox.push({ to: email, type: "invitation", lien, token }); return; }
+
+  if (liensDansLogs()) {
+    console.log(`[email] SMTP non configuré — lien d'invitation pour ${email} :\n${lien}`);
+    return;
+  }
+
+  const marque = etablissement?.nom || "MedConnect";
+  const couleur = /^#[0-9a-f]{6}$/i.test(etablissement?.couleur || "") ? etablissement.couleur : "#3B82F6";
+  const html = BASE + `
+    <div style="background:linear-gradient(135deg,${couleur} 0%,${couleur}cc 100%);padding:36px 32px;text-align:center;">
+      <h1 style="color:#fff;margin:0;font-size:24px;font-weight:800;letter-spacing:-.5px;">${echapper(marque)}</h1>
+      <p style="color:rgba(255,255,255,.85);margin:6px 0 0;font-size:13px;">Votre compte a été créé</p>
+    </div>
+
+    <div style="padding:32px;">
+      <h2 style="color:#1e293b;font-size:20px;margin:0 0 8px;">Bonjour ${echapper(nom)},</h2>
+      <p style="color:#64748b;font-size:14px;line-height:1.6;margin:0 0 24px;">
+        ${hopital ? `<strong>${echapper(hopital)}</strong>` : echapper(marque)} vous a créé un compte
+        <strong>${ROLE_INVITATION[role] || ""}</strong> sur ${echapper(marque)}.
+        Pour l'activer, choisissez votre mot de passe en cliquant sur le bouton ci-dessous.
+        Ce lien est valable <strong>7 jours</strong> et ne sert qu'une fois.
+      </p>
+      <div style="text-align:center;margin:28px 0;">
+        <a href="${lien}"
+           style="background:${couleur};color:#fff;padding:14px 32px;text-decoration:none;border-radius:12px;font-weight:700;font-size:14px;display:inline-block;">
+          Activer mon compte →
+        </a>
+      </div>
+      <p style="color:#94a3b8;font-size:12px;line-height:1.6;margin:0;">
+        Lien expiré ? Utilisez « Mot de passe oublié » sur la page de connexion, avec cette adresse email.
+      </p>
+    </div>
+  ` + FOOTER;
+
+  await send(email, `${marque} — Activez votre compte`, html, marque);
+}
+
+module.exports = { outbox, sendInvitation, sendBienvenue, sendMedecinValide, sendMedecinRejete, sendRdvConfirme, sendRdvAnnule, sendResetPassword, sendVerificationEmail };

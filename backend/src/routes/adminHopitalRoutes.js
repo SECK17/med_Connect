@@ -7,6 +7,8 @@ const { authenticate, authorize } = require('../middleware/authenticate');
 const { valider } = require('../validation');
 const S = require('../validation/schemas');
 const {
+  creerCompte,
+  renvoyerInvitation,
   creer,
   lister,
   monProfil,
@@ -26,6 +28,12 @@ router.post('/', authenticate, authorize('admin'), valider({ body: S.hopital.cre
 
 // ── Super admin : liste des admins hôpitaux ───────────────────
 router.get('/', authenticate, authorize('admin'), lister);
+
+// ── Admin hôpital : inscrire un patient, un donneur ou un médecin (invitation par email) ──
+router.post('/comptes', authenticate, authorize('admin_hopital'), valider({ body: S.hopital.creerCompte }), creerCompte);
+
+// ── Admin hôpital : renvoyer l'invitation d'un compte pas encore activé ──
+router.post('/comptes/:id/inviter', authenticate, authorize('admin_hopital'), renvoyerInvitation);
 
 // ── Admin hôpital : ses infos ─────────────────────────────────
 router.get('/me', authenticate, authorize('admin_hopital'), monProfil);

@@ -45,19 +45,35 @@ const get = (qui, url) => en(qui)(request(app).get(url));
 const ids = (res) => res.body.map((x) => x.id);
 
 describe('Comptes : un email désigne un compte DANS un établissement', () => {
-  const inscrire = (hote, email) => request(app).post('/api/auth/register').set('Host', hote)
-    .send({ nom: 'Fatou Sow', email, telephone: '770000000', password: 'motdepasse1', role: 'patient' });
+  // Les comptes sont créés par l'admin de l'hôpital, dans SON établissement (quelle que soit l'adresse)
+  const inscrire = (admin, hote, email) => en(admin)(request(app).post('/api/admin-hopital/comptes').set('Host', hote))
+    .send({ nom: 'Fatou Sow', email, telephone: '770000000', role: 'patient' });
 
-  test('le même email peut ouvrir un compte dans chaque établissement (deux comptes séparés)', async () => {
-    assert.equal((await inscrire(HOTE_A, 'fatou@x.sn')).status, 201);
-    assert.equal((await inscrire(HOTE_B, 'Fatou@x.sn')).status, 201);
-    assert.equal((await inscrire(HOTE_B, 'FATOU@x.sn')).status, 400, 'doublon dans le même établissement');
-    const comptes = await M.User.findAll({ where: { email: ['fatou@x.sn', 'Fatou@x.sn'] }, order: [['id', 'ASC']] });
+  test('le même email peut avoir un compte dans chaque établissement (deux comptes séparés)', async () => {
+    assert.equal((await inscrire('adminA', HOTE_B, 'fatou@x.sn')).status, 201);
+    assert.equal((await inscrire('adminB', HOTE_A, 'Fatou@x.sn')).status, 201);
+    assert.equal((await inscrire('adminB', HOTE_B, 'FATOU@x.sn')).status, 409, 'doublon dans le même établissement');
+    const comptes = await M.User.findAll({ where: { email: 'fatou@x.sn' }, order: [['id', 'ASC']] });
     assert.deepEqual(comptes.map((u) => u.etablissement_id), [A.id, B.id]);
   });
 
+  test("l'invitation ramène sur le site de l'établissement du compte", async () => {
+    await h.envoisTermines();
+    const invitations = h.charger().outbox.filter((e) => e.to === 'fatou@x.sn' && e.type === 'invitation');
+    assert.equal(invitations.length, 2);
+    const versA = invitations.find((e) => /^http:\/\/localhost:5173\/activer-compte\?token=/.test(e.lien));
+    const versB = invitations.find((e) => /^https:\/\/sahel\.medconnect\.sn\/activer-compte\?token=/.test(e.lien));
+    assert.ok(versA && versB, 'un lien vers chaque site');
+    // Chaque lien active le compte de son établissement
+    for (const [inv, etab] of [[versA, A], [versB, B]]) {
+      const res = await request(app).post('/api/auth/reset-password').send({ token: inv.token, password: 'motdepasse1' });
+      assert.equal(res.status, 200, res.body.message);
+      const u = await M.User.findOne({ where: { email: 'fatou@x.sn', etablissement_id: etab.id } });
+      assert.equal(u.email_verifie, true);
+    }
+  });
+
   test("la connexion trouve le compte de l'établissement de l'adresse", async () => {
-    await M.User.update({ email_verifie: true }, { where: { email: ['fatou@x.sn', 'Fatou@x.sn'] } });
     const surA = await request(app).post('/api/auth/login').set('Host', HOTE_A).send({ email: 'fatou@x.sn', password: 'motdepasse1' });
     const surB = await request(app).post('/api/auth/login').set('Host', HOTE_B).send({ email: 'fatou@x.sn', password: 'motdepasse1' });
     assert.equal(surA.status, 200);
@@ -75,7 +91,9 @@ describe('Comptes : un email désigne un compte DANS un établissement', () => {
 
   test('mot de passe oublié : le lien concerne le compte de cet établissement', async () => {
     await request(app).post('/api/auth/forgot-password').set('Host', HOTE_B).send({ email: 'fatou@x.sn' });
-    const { token } = h.dernierEmail('fatou@x.sn', 'reset-password');
+    await h.envoisTermines();
+    const { token, lien } = h.dernierEmail('fatou@x.sn', 'reset-password');
+    assert.match(lien, /^https:\/\/sahel\.medconnect\.sn\/reset-password\?token=/);
     const compteB = await M.User.findOne({ where: { email: 'fatou@x.sn', etablissement_id: B.id } });
     assert.equal(jwt.decode(token).id, compteB.id);
   });
@@ -128,7 +146,9 @@ describe("Admin d'hôpital : son établissement seulement, même avec un hôpita
   test('médecins, rendez-vous et patients de SON « CHU de Fann »', async () => {
     assert.deepEqual(ids(await get('adminB', '/api/admin-hopital/medecins')), [cmpt.medecinB.user.id]);
     assert.deepEqual(ids(await get('adminB', '/api/admin-hopital/rendez-vous')), [cmpt.rdvB.id]);
-    assert.deepEqual(ids(await get('adminB', '/api/admin-hopital/patients')), [cmpt.patientB.user.id]);
+    // Son patient avec rendez-vous, et la patiente qu'il a inscrite (pas celle de A, même email)
+    const fatouB = await M.User.findOne({ where: { email: 'fatou@x.sn', etablissement_id: B.id } });
+    assert.deepEqual(ids(await get('adminB', '/api/admin-hopital/patients')).sort(), [cmpt.patientB.user.id, fatouB.id].sort());
     assert.deepEqual(ids(await get('adminA', '/api/admin-hopital/medecins')), [cmpt.medecinA.user.id]);
   });
 

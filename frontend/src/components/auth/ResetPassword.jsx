@@ -8,7 +8,8 @@ import { LogoEtablissement, NomEtablissement } from "../Marque.jsx";
 const inputClass =
   "w-full pl-9 pr-4 py-3 border border-gray-200 rounded-xl text-[14px] focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 bg-blue-50/50 focus:bg-white transition-colors";
 
-export default function ResetPassword() {
+// Sert aussi à activer un compte créé par l'établissement (lien d'invitation : /activer-compte)
+export default function ResetPassword({ invitation = false }) {
   const [params]  = useSearchParams();
   const token     = params.get("token") || "";
   const navigate  = useNavigate();
@@ -56,8 +57,14 @@ export default function ResetPassword() {
           <span className="text-lg font-bold text-gray-900"><NomEtablissement accent="text-blue-600" /></span>
         </div>
 
-        <h2 className="text-3xl font-extrabold text-gray-900 mb-1 tracking-tight">Nouveau mot de passe</h2>
-        <p className="text-gray-400 text-sm mb-8">Choisissez un mot de passe d'au moins 8 caractères.</p>
+        <h2 className="text-3xl font-extrabold text-gray-900 mb-1 tracking-tight">
+          {invitation ? "Activer mon compte" : "Nouveau mot de passe"}
+        </h2>
+        <p className="text-gray-400 text-sm mb-8">
+          {invitation
+            ? "Bienvenue ! Choisissez votre mot de passe (au moins 8 caractères) pour accéder à votre espace."
+            : "Choisissez un mot de passe d'au moins 8 caractères."}
+        </p>
 
         {error && (
           <div className="flex items-start gap-3 px-4 py-3 rounded-xl mb-6 text-[13px] border bg-red-50 border-red-200 text-red-700">
@@ -74,7 +81,7 @@ export default function ResetPassword() {
         ) : token && (
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Nouveau mot de passe</label>
+              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">{invitation ? "Mot de passe" : "Nouveau mot de passe"}</label>
               <div className="relative">
                 <Lock size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                 <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
@@ -97,7 +104,7 @@ export default function ResetPassword() {
             >
               {loading
                 ? <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                : <><KeyRound size={16} /> Modifier le mot de passe</>
+                : <><KeyRound size={16} /> {invitation ? "Activer mon compte" : "Modifier le mot de passe"}</>
               }
             </button>
           </form>
@@ -106,7 +113,7 @@ export default function ResetPassword() {
         <p className="text-center text-sm text-gray-400 mt-6">
           {!success && error && error.includes("expiré") && (
             <Link to="/forgot-password" className="block mb-3 text-blue-600 font-semibold hover:text-blue-700">
-              Refaire une demande
+              {invitation ? "Recevoir un nouveau lien" : "Refaire une demande"}
             </Link>
           )}
           <Link to="/login" className="inline-flex items-center gap-1 text-blue-600 font-semibold hover:text-blue-700">

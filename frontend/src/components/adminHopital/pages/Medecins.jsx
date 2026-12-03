@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { motion } from "motion/react";
-import { Stethoscope, Search, CheckCircle2, Clock, Phone, Mail, X } from "lucide-react";
+import { Stethoscope, Search, CheckCircle2, Clock, Phone, Mail, X, UserPlus } from "lucide-react";
 import { API_URL } from "../../../config.js";
+import ModaleNouveauCompte, { InvitationEnAttente } from "../ModaleNouveauCompte.jsx";
 
 export default function AdminHopitalMedecins() {
   const [medecins, setMedecins] = useState([]);
@@ -9,6 +10,7 @@ export default function AdminHopitalMedecins() {
   const [search,   setSearch]   = useState("");
   const [toast,    setToast]    = useState(null);
   const [acting,   setActing]   = useState(null);
+  const [nouveau,  setNouveau]  = useState(null);
   const token = sessionStorage.getItem("token");
 
   // recuperer…() fait la requête sans toucher à l'état : utilisable tel quel au montage.
@@ -67,14 +69,23 @@ export default function AdminHopitalMedecins() {
       )}
 
       {/* Header */}
-      <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}>
-        <h1 className="text-[22px] font-bold text-gray-900 flex items-center gap-2">
-          <Stethoscope size={20} className="text-rose-500" /> Médecins de l'hôpital
-        </h1>
-        <p className="text-sm text-gray-500 mt-0.5">
-          {medecins.length} médecin{medecins.length !== 1 ? "s" : ""} rattaché{medecins.length !== 1 ? "s" : ""} à votre établissement
-        </p>
+      <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="flex items-start justify-between gap-3 flex-wrap">
+        <div>
+          <h1 className="text-[22px] font-bold text-gray-900 flex items-center gap-2">
+            <Stethoscope size={20} className="text-rose-500" /> Médecins de l'hôpital
+          </h1>
+          <p className="text-sm text-gray-500 mt-0.5">
+            {medecins.length} médecin{medecins.length !== 1 ? "s" : ""} rattaché{medecins.length !== 1 ? "s" : ""} à votre établissement
+          </p>
+        </div>
+        <button type="button" onClick={() => setNouveau("medecin")}
+          className="h-10 px-4 bg-blue-700 hover:bg-blue-800 text-white text-[13px] font-semibold rounded-xl flex items-center gap-2 transition-colors flex-shrink-0">
+          <UserPlus size={15} /> Nouveau médecin
+        </button>
       </motion.div>
+
+      <ModaleNouveauCompte role={nouveau} onFermer={() => setNouveau(null)}
+        onCree={(msg) => { setNouveau(null); showToast(msg); load(); }} />
 
       {/* Stats */}
       <div className="grid grid-cols-3 gap-3">
@@ -109,7 +120,7 @@ export default function AdminHopitalMedecins() {
           <Stethoscope size={30} className="mx-auto text-gray-200 mb-3" />
           <p className="text-[13px] text-gray-400">
             {medecins.length === 0
-              ? "Aucun médecin n'est encore rattaché à votre hôpital."
+              ? "Aucun médecin n'est encore rattaché à votre hôpital. Ajoutez-en un avec « Nouveau médecin »."
               : "Aucun résultat pour cette recherche."}
           </p>
         </div>
@@ -148,6 +159,8 @@ export default function AdminHopitalMedecins() {
                     <Phone size={9} /> {m.telephone}
                   </div>
                 )}
+
+                {m.actif === false && <InvitationEnAttente id={m.id} onMessage={showToast} />}
 
                 {/* Boutons validation (uniquement si non validé) */}
                 {!m.valide && (

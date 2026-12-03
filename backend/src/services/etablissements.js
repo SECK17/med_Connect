@@ -63,4 +63,24 @@ const versPublic = (e) => ({
   marqueMedConnect: e.slug === PAR_DEFAUT,
 });
 
-module.exports = { resoudre, versPublic, urlLogo, PAR_DEFAUT, RESERVES, slugDuSousDomaine, normaliserHote };
+/**
+ * Lien vers une page du site de l'établissement (liens des emails : invitation, mot de passe…).
+ * La connexion cherche le compte dans l'établissement de l'adresse : un lien doit donc ramener
+ * la personne sur le site de SON établissement.
+ *   1. son propre domaine ; 2. <slug>.<DOMAINE_PRINCIPAL> ; 3. adresse du site + ?etablissement=<slug>.
+ */
+const lienSite = (e, chemin, params = {}) => {
+  const base = (process.env.CLIENT_URL || 'http://localhost:5173').split(',')[0].trim().replace(/\/+$/, '');
+  const principal = normaliserHote(process.env.DOMAINE_PRINCIPAL);
+  const query = new URLSearchParams(params);
+  let racine = base;
+  if (e && e.slug !== PAR_DEFAUT) {
+    if (e.domaines?.length) racine = `https://${e.domaines[0]}`;
+    else if (principal) racine = `https://${e.slug}.${principal}`;
+    else query.set('etablissement', e.slug);
+  }
+  const q = query.toString();
+  return `${racine}${chemin}${q ? `?${q}` : ''}`;
+};
+
+module.exports = { resoudre, versPublic, urlLogo, lienSite, PAR_DEFAUT, RESERVES, slugDuSousDomaine, normaliserHote };

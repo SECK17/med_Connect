@@ -1,22 +1,30 @@
 import { useState, useEffect } from "react";
 import { motion } from "motion/react";
-import { UserRound, Search, Mail, Phone, CalendarDays, Stethoscope } from "lucide-react";
+import { UserRound, Search, Mail, Phone, CalendarDays, Stethoscope, UserPlus } from "lucide-react";
 import { API_URL } from "../../../config.js";
+import ModaleNouveauCompte, { InvitationEnAttente } from "../ModaleNouveauCompte.jsx";
 
 export default function AdminHopitalPatients() {
   const [patients, setPatients] = useState([]);
   const [loading,  setLoading]  = useState(true);
   const [search,   setSearch]   = useState("");
+  const [nouveau,  setNouveau]  = useState(null);
+  const [toast,    setToast]    = useState(null);
   const token = sessionStorage.getItem("token");
 
+  const recuperer = () => fetch(`${API_URL}/api/admin-hopital/patients`, {
+    headers: { Authorization: `Bearer ${token}` },
+  }).then(r => r.ok ? r.json() : []);
+  const load = () => recuperer().then(setPatients);
+
   useEffect(() => {
-    fetch(`${API_URL}/api/admin-hopital/patients`, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
-      .then(r => r.ok ? r.json() : [])
-      .then(setPatients)
-      .finally(() => setLoading(false));
+    recuperer().then(setPatients).finally(() => setLoading(false));
   }, []);
+
+  const showToast = (msg, type = "success") => {
+    setToast({ msg, type });
+    setTimeout(() => setToast(null), 3500);
+  };
 
   const filtered = patients.filter(p => {
     const q = search.toLowerCase();
@@ -27,16 +35,34 @@ export default function AdminHopitalPatients() {
 
   return (
     <div className="space-y-5">
+      {toast && (
+        <div role="status" className={`fixed top-4 right-4 z-50 flex items-center gap-2 px-4 py-3 rounded-xl shadow-lg text-[13px] font-semibold border ${
+          toast.type === "error"
+            ? "bg-red-50 border-red-200 text-red-700"
+            : "bg-emerald-50 border-emerald-200 text-emerald-800"
+        }`}>
+          {toast.msg}
+        </div>
+      )}
 
       {/* Header */}
-      <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}>
-        <h1 className="text-[22px] font-bold text-gray-900 flex items-center gap-2">
-          <UserRound size={20} className="text-rose-500" /> Patients de l'hôpital
-        </h1>
-        <p className="text-sm text-gray-500 mt-0.5">
-          {patients.length} patient{patients.length !== 1 ? "s" : ""} ayant eu un rendez-vous dans votre établissement
-        </p>
+      <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="flex items-start justify-between gap-3 flex-wrap">
+        <div>
+          <h1 className="text-[22px] font-bold text-gray-900 flex items-center gap-2">
+            <UserRound size={20} className="text-rose-500" /> Patients de l'hôpital
+          </h1>
+          <p className="text-sm text-gray-500 mt-0.5">
+            {patients.length} patient{patients.length !== 1 ? "s" : ""} inscrit{patients.length !== 1 ? "s" : ""} ou suivi{patients.length !== 1 ? "s" : ""} dans votre hôpital
+          </p>
+        </div>
+        <button type="button" onClick={() => setNouveau("patient")}
+          className="h-10 px-4 bg-blue-700 hover:bg-blue-800 text-white text-[13px] font-semibold rounded-xl flex items-center gap-2 transition-colors flex-shrink-0">
+          <UserPlus size={15} /> Nouveau patient
+        </button>
       </motion.div>
+
+      <ModaleNouveauCompte role={nouveau} onFermer={() => setNouveau(null)}
+        onCree={(msg) => { setNouveau(null); showToast(msg); load(); }} />
 
       {/* Stats */}
       <div className="grid grid-cols-2 gap-3">
@@ -47,6 +73,7 @@ export default function AdminHopitalPatients() {
         <div className="bg-rose-50 border border-rose-100 rounded-2xl p-4">
           <div className="text-[26px] font-extrabold text-rose-600 leading-none mb-1">
             {loading ? "—" : patients.filter(p => {
+              if (!p.dernier_rdv) return false;
               const d = new Date(p.dernier_rdv);
               const now = new Date();
               return (now - d) / (1000 * 60 * 60 * 24) <= 30;
@@ -75,7 +102,7 @@ export default function AdminHopitalPatients() {
           <UserRound size={30} className="mx-auto text-gray-200 mb-3"/>
           <p className="text-[13px] text-gray-400">
             {patients.length === 0
-              ? "Aucun patient n'a encore consulté dans votre hôpital."
+              ? "Aucun patient pour l'instant. Inscrivez-en un avec « Nouveau patient »."
               : "Aucun résultat pour cette recherche."}
           </p>
         </div>
@@ -101,13 +128,16 @@ export default function AdminHopitalPatients() {
                     <Phone size={9}/> {p.telephone}
                   </div>
                 )}
+                {p.actif === false && <InvitationEnAttente id={p.id} onMessage={showToast} />}
                 <div className="flex items-center gap-3 mt-2 pt-2 border-t border-gray-50">
                   <div className="flex items-center gap-1 text-[10px] text-gray-400">
-                    <CalendarDays size={9} className="text-rose-400"/> Dernier RDV : {fmtDate(p.dernier_rdv)}
+                    <CalendarDays size={9} className="text-rose-400"/> {p.dernier_rdv ? `Dernier RDV : ${fmtDate(p.dernier_rdv)}` : "Aucun rendez-vous"}
                   </div>
-                  <div className="flex items-center gap-1 text-[10px] text-gray-400">
-                    <Stethoscope size={9} className="text-emerald-500"/> Dr. {p.medecin}
-                  </div>
+                  {p.medecin && (
+                    <div className="flex items-center gap-1 text-[10px] text-gray-400">
+                      <Stethoscope size={9} className="text-emerald-500"/> Dr. {p.medecin}
+                    </div>
+                  )}
                 </div>
               </div>
             </div>

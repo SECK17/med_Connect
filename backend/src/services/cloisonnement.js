@@ -33,6 +33,23 @@ const utilisateurDansEtablissement = async (id, etablissementId, where = {}) => 
 };
 
 /**
+ * Compte désigné par un email DANS un établissement (insensible à la casse) :
+ * une même personne peut avoir un compte dans chaque clinique.
+ */
+const compteParEmail = (email, etablissementId, options = {}) => {
+  const { sequelize, User } = require('../models');
+  return User.findOne({
+    where: {
+      [Op.and]: [
+        sequelize.where(sequelize.fn('lower', sequelize.col('email')), String(email).trim().toLowerCase()),
+        { etablissement_id: etablissementId },
+      ],
+    },
+    ...options,
+  });
+};
+
+/**
  * Identifiants des médecins d'un hôpital. Les médecins sont rattachés à leur hôpital par son
  * NOM : on ne retient que ceux de l'établissement de l'hôpital, sinon deux cliniques ayant un
  * hôpital du même nom verraient les médecins l'une de l'autre.
@@ -54,6 +71,6 @@ const whereMedecinsDeLHopital = async (hopitalNom, etablissementId) => ({
 });
 
 module.exports = {
-  estSuperAdmin, etablissementDe, filtreEtablissement, utilisateurDansEtablissement,
+  estSuperAdmin, etablissementDe, filtreEtablissement, utilisateurDansEtablissement, compteParEmail,
   medecinsDeLHopital, whereMedecinsDeLHopital,
 };

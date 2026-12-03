@@ -29,37 +29,40 @@ const envoyer = (methode, url, qui, body) => {
 
 describe('Format des réponses d\'erreur', () => {
   test('400 avec un message lisible et la liste des champs en erreur', async () => {
-    const res = await envoyer('post', '/api/auth/register', null, {
-      nom: '', email: 'pas-un-email', password: 'abc', telephone: 'abc', role: 'patient',
+    const res = await envoyer('post', '/api/admin-hopital/comptes', adminFann, {
+      role: 'patient', nom: '', email: 'pas-un-email', telephone: 'abc',
     });
     assert.equal(res.status, 400);
     assert.equal(typeof res.body.message, 'string');
     const champs = res.body.erreurs.map(e => e.champ);
-    for (const c of ['nom', 'email', 'password', 'telephone']) assert.ok(champs.includes(c), c);
+    for (const c of ['nom', 'email', 'telephone']) assert.ok(champs.includes(c), c);
   });
 
   test('les champs inconnus sont ignorés (pas d\'injection de champs)', async () => {
-    const res = await envoyer('post', '/api/auth/register', null, {
+    const res = await envoyer('post', '/api/admin-hopital/comptes', adminFann, {
       nom: 'Test', email: 'champs@x.sn', password: 'motdepasse1', telephone: '770000000',
-      role: 'patient', email_verifie: true, token_version: 99,
+      role: 'patient', email_verifie: true, token_version: 99, etablissement_id: 999,
     });
-    assert.equal(res.status, 201);
+    assert.equal(res.status, 201, res.body.message);
     const u = await h.charger().models.User.findOne({ where: { email: 'champs@x.sn' } });
     assert.equal(u.email_verifie, false, 'email_verifie envoyé par le client ignoré');
     assert.equal(u.token_version, 0);
+    assert.equal(u.etablissement_id, adminFann.user.etablissement_id);
+    assert.equal((await envoyer('post', '/api/auth/login', null, { email: 'champs@x.sn', password: 'motdepasse1' })).status, 400,
+      'le mot de passe envoyé par le client est ignoré');
   });
 });
 
 describe('Emails', () => {
   test('enregistré en minuscules, connexion insensible à la casse', async () => {
-    const r = await envoyer('post', '/api/auth/register', null, {
-      nom: 'Casse', email: '  Mixte@Example.SN ', password: 'motdepasse1', telephone: '770000000', role: 'patient',
+    const r = await envoyer('post', '/api/admin-hopital/comptes', adminFann, {
+      nom: 'Casse', email: '  Mixte@Example.SN ', telephone: '770000000', role: 'patient',
     });
-    assert.equal(r.status, 201);
+    assert.equal(r.status, 201, r.body.message);
     const { User } = h.charger().models;
     const u = await User.findOne({ where: { email: 'mixte@example.sn' } });
     assert.ok(u);
-    await u.update({ email_verifie: true });
+    await u.update({ email_verifie: true, password: 'motdepasse1' });
     assert.equal((await envoyer('post', '/api/auth/login', null, { email: 'MIXTE@example.sn', password: 'motdepasse1' })).status, 200);
   });
 
@@ -69,10 +72,10 @@ describe('Emails', () => {
   });
 
   test('doublon détecté même avec une casse différente', async () => {
-    const res = await envoyer('post', '/api/auth/register', null, {
-      nom: 'Doublon', email: 'MIXTE@EXAMPLE.SN', password: 'motdepasse1', telephone: '770000000', role: 'patient',
+    const res = await envoyer('post', '/api/admin-hopital/comptes', adminFann, {
+      nom: 'Doublon', email: 'MIXTE@EXAMPLE.SN', telephone: '770000000', role: 'patient',
     });
-    assert.equal(res.status, 400);
+    assert.equal(res.status, 409);
   });
 });
 
@@ -206,11 +209,10 @@ describe('Alertes de sang', () => {
 // Ces tests rejouent EXACTEMENT les données envoyées par les formulaires du frontend
 // (identifiants en texte, champs vides, champs en trop) : la validation ne doit rien casser.
 describe('Compatibilité avec les formulaires du frontend', () => {
-  test('inscription (Register.jsx)', async () => {
-    const res = await envoyer('post', '/api/auth/register', null, {
-      role: 'medecin', nom: 'Dr Diallo', email: 'diallo@x.sn', password: 'motdepasse1', telephone: '77 123 45 67',
+  test('création de compte par l\'admin de l\'hôpital (ModaleNouveauCompte.jsx)', async () => {
+    const res = await envoyer('post', '/api/admin-hopital/comptes', adminFann, {
+      role: 'medecin', nom: 'Dr Diallo', email: 'diallo@x.sn', telephone: '77 123 45 67',
       dateNaissance: '', adresse: '', groupeSanguin: '', specialite: 'Pédiatrie', numeroOrdre: 'SN-123',
-      hopital: FANN, experience: '',
     });
     assert.equal(res.status, 201, res.body.message);
   });

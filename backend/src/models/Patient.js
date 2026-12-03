@@ -32,6 +32,13 @@ const Patient = sequelize.define(
       defaultValue: false,
       field: "donneur_disponible",
     },
+    // Hôpital qui a inscrit la personne (comptes créés par un admin d'hôpital)
+    hopitalId: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      field: "hopital_id",
+      references: { model: "hopitaux", key: "id" },
+    },
     latitude:     { type: DataTypes.FLOAT, allowNull: true },
     longitude:    { type: DataTypes.FLOAT, allowNull: true },
     allergies:    { type: DataTypes.JSON, allowNull: true, defaultValue: [] },

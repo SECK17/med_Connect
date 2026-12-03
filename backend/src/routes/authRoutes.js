@@ -12,9 +12,10 @@ const { valider } = require('../validation');
 const S = require('../validation/schemas');
 /**
  * POST /api/auth/register
- * Crée un nouveau compte utilisateur (patient, donneur, médecin)
+ * Inscription libre fermée (403) : les comptes sont créés par l'admin de l'hôpital,
+ * voir POST /api/admin-hopital/comptes.
  */
-router.post('/register', valider({ body: S.auth.register }), register);
+router.post('/register', register);
 
 /**
  * POST /api/auth/login

@@ -213,11 +213,9 @@ export default function Login() {
             </button>
           </form>
 
-          <p className="text-center text-sm text-gray-400 mt-6">
-            Pas encore de compte ?{" "}
-            <Link to="/register" className="text-blue-600 font-semibold hover:text-blue-700">
-              S'inscrire
-            </Link>
+          <p className="text-center text-[13px] text-gray-400 mt-6 leading-relaxed">
+            Pas encore de compte ? Il est créé par votre établissement de santé :
+            vous recevrez une invitation par email pour choisir votre mot de passe.
           </p>
         </motion.div>
       </div>

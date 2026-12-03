@@ -10,19 +10,6 @@ const jeton = z.string({ error: 'Lien invalide.' }).min(1, { error: 'Lien invali
 
 // ── Authentification ─────────────────────────────────────────
 const auth = {
-  register: objet({
-    nom: requis(100, 'Le nom'),
-    email,
-    password: motDePasse,
-    telephone,
-    role: z.enum(['patient', 'donneur', 'medecin'], { error: 'Rôle non autorisé pour l\'inscription.' }),
-    dateNaissance: z.preprocess(versVide, date('La date de naissance').optional()),
-    adresse: facultatif(200, "L'adresse"),
-    groupeSanguin: z.preprocess(versVide, groupeSanguin.optional()),
-    specialite: facultatif(100, 'La spécialité'),
-    numeroOrdre: facultatif(50, "Le numéro d'ordre"),
-    hopital: facultatif(200, "L'hôpital"),
-  }),
   // Pas de minimum de longueur à la connexion : d'anciens comptes peuvent avoir un mot de passe court
   login: objet({
     email,
@@ -169,6 +156,19 @@ const hopital = {
     nom: requis(100, 'Le nom'), email, password: motDePasse,
     telephone: z.preprocess(versVide, telephone.optional()),
     hopital_id: id('Hôpital'),
+  }),
+  // Compte créé par l'admin d'un hôpital (pas de mot de passe : la personne le choisit
+  // grâce au lien d'invitation reçu par email)
+  creerCompte: objet({
+    role: z.enum(['patient', 'donneur', 'medecin'], { error: 'Type de compte invalide.' }),
+    nom: requis(100, 'Le nom'),
+    email,
+    telephone,
+    dateNaissance: z.preprocess(versVide, date('La date de naissance').optional()),
+    adresse: facultatif(200, "L'adresse"),
+    groupeSanguin: z.preprocess(versVide, groupeSanguin.optional()),
+    specialite: facultatif(100, 'La spécialité'),
+    numeroOrdre: facultatif(50, "Le numéro d'ordre"),
   }),
 };
 

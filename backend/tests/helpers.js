@@ -114,8 +114,11 @@ const creerRdv = (patientId, medecinId, statut = 'en_attente') => {
   });
 };
 
+/** Laisse finir les envois lancés en arrière-plan (invitations, mot de passe oublié). */
+const envoisTermines = () => new Promise((r) => setTimeout(r, 50));
+
 /** Dernier email de la boîte d'envoi de test pour un destinataire et un type donnés. */
 const dernierEmail = (to, type) =>
   [...charger().outbox].reverse().find(e => e.to.toLowerCase() === to.toLowerCase() && (!type || e.type === type));
 
-module.exports = { charger, reinitialiserBase, fermer, jeton, creerUtilisateur, creerRdv, dernierEmail };
+module.exports = { charger, reinitialiserBase, fermer, jeton, creerUtilisateur, creerRdv, dernierEmail, envoisTermines };

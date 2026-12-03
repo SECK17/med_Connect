@@ -17,7 +17,7 @@ const fetchOriginal = window.fetch.bind(window);
 
 // Routes publiques : pas de rafraîchissement automatique sur un 401
 const SANS_RAFRAICHISSEMENT = [
-  "/api/auth/login", "/api/auth/register", "/api/auth/refresh", "/api/auth/logout",
+  "/api/auth/login", "/api/auth/refresh", "/api/auth/logout",
   "/api/auth/verify-email", "/api/auth/resend-verification",
   "/api/auth/forgot-password", "/api/auth/reset-password", "/api/auth/create-first-admin",
 ];

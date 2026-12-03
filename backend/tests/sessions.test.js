@@ -146,6 +146,7 @@ describe('Déconnexion', () => {
     await h.creerUtilisateur('patient', { email: 'l4@t.sn' });
     const session = await connexion('l4@t.sn');
     await request(app).post('/api/auth/forgot-password').send({ email: 'l4@t.sn' });
+    await h.envoisTermines();
     const { token: lien } = h.dernierEmail('l4@t.sn', 'reset-password');
     assert.equal((await request(app).post('/api/auth/reset-password').send({ token: lien, password: 'nouveaumdp1' })).status, 200);
     assert.equal((await appelProtege(session.token)).status, 401);

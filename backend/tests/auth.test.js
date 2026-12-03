@@ -1,4 +1,4 @@
-// tests/auth.test.js — inscription, vérification d'email, connexion, mot de passe oublié
+// tests/auth.test.js — inscription fermée, vérification d'email, connexion, mot de passe oublié
 const h = require('./helpers');
 const { test, describe, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -11,40 +11,28 @@ before(async () => {
 });
 after(h.fermer);
 
-const inscrire = (body) => request(app).post('/api/auth/register').send({
-  nom: 'Awa Diop', telephone: '770000000', password: 'motdepasse1', role: 'patient', ...body,
-});
 const connecter = (email, password = 'motdepasse1') =>
   request(app).post('/api/auth/login').send({ email, password });
 
-describe('Inscription', () => {
-  test('refuse les rôles réservés (admin, admin_hopital)', async () => {
-    for (const role of ['admin', 'admin_hopital']) {
-      const res = await inscrire({ email: `${role}@x.sn`, role });
-      assert.equal(res.status, 400, role);
-      assert.match(res.body.message, /Rôle non autorisé/);
+describe('Inscription libre', () => {
+  test('fermée pour tous les rôles : les comptes sont créés par l\'admin de l\'hôpital', async () => {
+    for (const role of ['patient', 'donneur', 'medecin', 'admin', 'admin_hopital']) {
+      const res = await request(app).post('/api/auth/register').send({
+        nom: 'Awa Diop', telephone: '770000000', password: 'motdepasse1', email: `${role}@x.sn`, role,
+      });
+      assert.equal(res.status, 403, role);
+      assert.equal(res.body.code, 'INSCRIPTION_FERMEE');
     }
-  });
-
-  test('refuse un mot de passe de moins de 8 caractères', async () => {
-    const res = await inscrire({ email: 'court@x.sn', password: 'abc' });
-    assert.equal(res.status, 400);
-  });
-
-  test('crée le compte sans jeton de connexion et envoie un lien de vérification', async () => {
-    const res = await inscrire({ email: 'awa@x.sn' });
-    assert.equal(res.status, 201);
-    assert.equal(res.body.token, undefined);
-    assert.ok(h.dernierEmail('awa@x.sn', 'verify-email'), 'email de vérification envoyé');
-  });
-
-  test('refuse un email déjà utilisé', async () => {
-    const res = await inscrire({ email: 'awa@x.sn' });
-    assert.equal(res.status, 400);
+    assert.equal(await h.charger().models.User.count({ where: { email: 'patient@x.sn' } }), 0);
   });
 });
 
-describe('Vérification d\'email', () => {
+// Comptes créés avant la fermeture de l'inscription, dont l'email n'a jamais été confirmé
+describe('Vérification d\'email (anciens comptes)', () => {
+  before(async () => {
+    await h.creerUtilisateur('patient', { email: 'awa@x.sn', password: 'motdepasse1', email_verifie: false });
+  });
+
   test('connexion refusée tant que l\'email n\'est pas confirmé', async () => {
     const res = await connecter('awa@x.sn');
     assert.equal(res.status, 403);
@@ -56,17 +44,19 @@ describe('Vérification d\'email', () => {
     assert.equal(res.status, 400);
   });
 
-  test('le lien de vérification ne peut pas servir de jeton de connexion', async () => {
-    const { token } = h.dernierEmail('awa@x.sn', 'verify-email');
-    const res = await request(app).get('/api/messages').set('Authorization', `Bearer ${token}`);
-    assert.equal(res.status, 401);
-  });
-
   test('renvoyer le lien donne la même réponse, que le compte existe ou non', async () => {
     const a = await request(app).post('/api/auth/resend-verification').send({ email: 'awa@x.sn' });
     const b = await request(app).post('/api/auth/resend-verification').send({ email: 'inconnu@x.sn' });
     assert.equal(a.status, 200);
     assert.deepEqual(a.body, b.body);
+    await h.envoisTermines();
+    assert.ok(h.dernierEmail('awa@x.sn', 'verify-email'), 'lien envoyé');
+  });
+
+  test('le lien de vérification ne peut pas servir de jeton de connexion', async () => {
+    const { token } = h.dernierEmail('awa@x.sn', 'verify-email');
+    const res = await request(app).get('/api/messages').set('Authorization', `Bearer ${token}`);
+    assert.equal(res.status, 401);
   });
 
   test('le bon lien confirme l\'email, puis la connexion fonctionne', async () => {
@@ -95,6 +85,7 @@ describe('Mot de passe oublié', () => {
     const b = await request(app).post('/api/auth/forgot-password').send({ email: 'inconnu@x.sn' });
     assert.equal(a.status, 200);
     assert.deepEqual(a.body, b.body);
+    await h.envoisTermines();
     assert.equal(h.dernierEmail('inconnu@x.sn', 'reset-password'), undefined);
   });
 

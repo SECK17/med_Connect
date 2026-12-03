@@ -1,7 +1,6 @@
 // src/App.jsx
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Login from "./components/auth/Login.jsx";
-import Register from "./components/auth/Register.jsx";
 import CreateAdmin from "./components/auth/CreateAdmin.jsx";
 import ForgotPassword from "./components/auth/ForgotPassword.jsx";
 import ResetPassword from "./components/auth/ResetPassword.jsx";
@@ -90,10 +89,12 @@ export default function App() {
       <Routes>
         {/* ── Auth ── */}
         <Route path="/login"        element={<PublicRoute><Login /></PublicRoute>} />
-        <Route path="/register"     element={<PublicRoute><Register /></PublicRoute>} />
+        {/* Inscription libre fermée : les comptes sont créés par l'établissement (invitation par email) */}
+        <Route path="/register"     element={<Navigate to="/login" replace />} />
         <Route path="/create-admin" element={<CreateAdmin />} />
         <Route path="/forgot-password" element={<PublicRoute><ForgotPassword /></PublicRoute>} />
         <Route path="/reset-password"  element={<PublicRoute><ResetPassword /></PublicRoute>} />
+        <Route path="/activer-compte"  element={<PublicRoute><ResetPassword invitation /></PublicRoute>} />
         <Route path="/verify-email"    element={<VerifyEmail />} />
         <Route path="/"             element={<PublicRoute><Navigate to="/login" replace /></PublicRoute>} />
 

@@ -5,17 +5,14 @@ const bcrypt  = require("bcryptjs");
 const HASH_FACTICE = bcrypt.hashSync("medconnect-compte-inexistant", 10);
 const jwt     = require("jsonwebtoken");
 const User    = require("../models/User");
-const Patient = require("../models/Patient");
 const Medecin = require("../models/Medecin");
 const { sequelize } = require("../config/db");
-const { Op } = require("sequelize");
-const { etablissementDe } = require("../services/cloisonnement");
+const { etablissementDe, compteParEmail } = require("../services/cloisonnement");
 const { idParDefaut } = require("../models/etablissementParDefaut");
 const tokens = require("../services/tokenService");
 const { ouvrirSession, revoquerTout } = tokens;
-const { sendBienvenue, sendResetPassword, sendVerificationEmail } = require("../services/emailService");
-
-const ROLES_INSCRIPTION = ["patient", "donneur", "medecin"];
+const { sendBienvenue, sendVerificationEmail } = require("../services/emailService");
+const invitations = require("../services/invitations");
 
 // Clé du verrou PostgreSQL pris pendant la création du premier admin
 const VERROU_PREMIER_ADMIN = 4815162342;
@@ -32,26 +29,19 @@ const codeAdminValide = (code) => {
 // Clé distincte de JWT_SECRET : un lien de vérification ne peut pas servir de jeton de connexion.
 const VERIFY_SECRET = () => `${process.env.JWT_SECRET}:verify-email`;
 
-const envoyerLienVerification = (user) => {
+const envoyerLienVerification = async (user) => {
   const token = jwt.sign(
     { id: user.id, purpose: "verify-email" },
     VERIFY_SECRET(),
     { expiresIn: "24h" }
   );
-  return sendVerificationEmail(user.email, user.nom, token).catch(() => {});
+  const etablissement = await invitations.etablissementDuCompte(user).catch(() => null);
+  return sendVerificationEmail(user.email, user.nom, token, etablissement).catch(() => {});
 };
 
 // Les comptes sont propres à chaque établissement (marque blanche) : un email désigne un compte
 // DANS un établissement. Comparaison insensible à la casse.
-const trouverParEmail = (email, etablissementId) =>
-  User.findOne({
-    where: {
-      [Op.and]: [
-        sequelize.where(sequelize.fn("lower", sequelize.col("email")), String(email).trim().toLowerCase()),
-        { etablissement_id: etablissementId },
-      ],
-    },
-  });
+const trouverParEmail = compteParEmail;
 
 // ══════════════════════════
 // VÉRIFIER L'EMAIL
@@ -100,17 +90,13 @@ const resendVerification = async (req, res) => {
     if (!email) return res.status(400).json({ message: "Email requis." });
 
     const user = await trouverParEmail(email, await etablissementDe(req));
-    if (user && !user.email_verifie) envoyerLienVerification(user);
+    if (user && !user.email_verifie) envoyerLienVerification(user).catch(() => {});
     return res.status(200).json(reponse);
   } catch (error) {
     console.error("❌ ERREUR RESEND VERIFICATION :", error.message);
     return res.status(500).json({ message: "Erreur serveur." });
   }
 };
-
-// La clé de signature inclut le hash actuel du mot de passe :
-// dès que le mot de passe change, le lien devient invalide (usage unique).
-const resetSecret = (user) => `${process.env.JWT_SECRET}:${user.password}`;
 
 // ══════════════════════════
 // MOT DE PASSE OUBLIÉ
@@ -124,14 +110,8 @@ const forgotPassword = async (req, res) => {
 
     // Comparaison insensible à la casse (les emails sont stockés tels que saisis)
     const user = await trouverParEmail(email, await etablissementDe(req));
-    if (user) {
-      const token = jwt.sign(
-        { id: user.id, purpose: "reset" },
-        resetSecret(user),
-        { expiresIn: "1h" }
-      );
-      sendResetPassword(user.email, user.nom, token).catch(() => {});
-    }
+    // Aussi pour un compte invité qui a perdu ou laissé expirer son invitation
+    if (user) invitations.envoyerReinitialisation(user).catch(() => {});
     return res.status(200).json(reponse);
   } catch (error) {
     console.error("❌ ERREUR FORGOT PASSWORD :", error.message);
@@ -153,23 +133,21 @@ const resetPassword = async (req, res) => {
       return res.status(400).json({ message: "Le mot de passe doit contenir au moins 8 caractères." });
     }
 
-    const decoded = jwt.decode(token);
-    if (!decoded?.id || decoded.purpose !== "reset") return res.status(400).json(invalide);
-
-    const user = await User.findByPk(decoded.id);
-    if (!user) return res.status(400).json(invalide);
-
-    try {
-      jwt.verify(token, resetSecret(user));
-    } catch {
-      return res.status(400).json(invalide);
-    }
+    // Lien « mot de passe oublié » ou invitation (compte créé par l'admin d'un hôpital)
+    const lien = await invitations.verifier(token, (id) => User.findByPk(id));
+    if (!lien) return res.status(400).json(invalide);
+    const { user } = lien;
 
     user.password = password; // haché par le hook beforeUpdate
+    // Le lien est arrivé dans sa boîte mail : l'adresse est confirmée
+    user.email_verifie = true;
     await user.save();
     // Déconnecte tous les appareils (si le compte avait été compromis)
     await revoquerTout(user.id, "mot_de_passe");
 
+    if (lien.purpose === "invitation") {
+      return res.status(200).json({ message: "Compte activé. Vous pouvez maintenant vous connecter." });
+    }
     return res.status(200).json({ message: "Mot de passe modifié. Vous pouvez vous connecter." });
   } catch (error) {
     console.error("❌ ERREUR RESET PASSWORD :", error.message);
@@ -178,95 +156,15 @@ const resetPassword = async (req, res) => {
 };
 
 // ══════════════════════════
-// REGISTER
+// INSCRIPTION LIBRE : FERMÉE
 // ══════════════════════════
-const register = async (req, res) => {
-  try {
-    const {
-      nom, email, password, telephone, role,
-      dateNaissance,
-      adresse,
-      groupeSanguin,
-      specialite,
-      numeroOrdre,
-      hopital,
-    } = req.body;
-
-    if (!nom || !email || !password || !telephone || !role) {
-      return res.status(400).json({ message: "Champs obligatoires manquants." });
-    }
-
-    // Seuls patient / donneur / médecin peuvent s'inscrire publiquement.
-    // Les comptes admin et admin_hopital sont créés par un administrateur.
-    if (!ROLES_INSCRIPTION.includes(role)) {
-      return res.status(403).json({ message: "Rôle non autorisé pour l'inscription." });
-    }
-
-    if (typeof password !== "string" || password.length < 8) {
-      return res.status(400).json({ message: "Le mot de passe doit contenir au moins 8 caractères." });
-    }
-
-    // Le compte est créé dans l'établissement de l'adresse du site
-    const etablissement_id = await etablissementDe(req);
-    const userExists = await trouverParEmail(email, etablissement_id);
-    if (userExists) {
-      return res.status(400).json({ message: "Cet email est déjà utilisé." });
-    }
-
-    // Ne PAS hasher ici - les hooks du modèle vont le faire !
-    const user = await User.create({
-      nom,
-      email,
-      password, // Passer le mot de passe en clair, le hook va le hasher
-      telephone,
-      role,
-      email_verifie: false,
-      etablissement_id,
-    });
-
-    console.log("✅ User créé id:", user.id, "role:", user.role);
-
-    // ── Patient / Donneur ──
-    if (role === "patient" || role === "donneur") {
-      await Patient.create({
-        id: user.id,
-        dateNaissance: dateNaissance || null,
-        adresse: adresse || null,
-        groupeSanguin: groupeSanguin || null,
-        donneurDisponible: role === "donneur",
-      });
-      console.log("✅ Profil patient créé");
-    }
-
-    // ── Médecin ──
-    if (role === "medecin") {
-      await Medecin.create({
-        id: user.id,
-        specialite: specialite || null,
-        numLicence: numeroOrdre || null,
-        hopital: hopital || null,
-        valide: false,
-        disponible: true,
-      });
-      console.log("✅ Profil médecin créé");
-    }
-
-    // Email de vérification (l'email de bienvenue part après confirmation)
-    envoyerLienVerification(user);
-
-    // Pas de token : l'utilisateur doit d'abord confirmer son email
-    return res.status(201).json({
-      message: role === "medecin"
-        ? "Compte médecin créé. Confirmez votre email, puis attendez la validation par l'administrateur."
-        : "Compte créé. Confirmez votre email pour pouvoir vous connecter.",
-      user: { id: user.id, nom: user.nom, email: user.email, role: user.role },
-    });
-
-  } catch (error) {
-    console.error("❌ ERREUR REGISTER :", error.message);
-    return res.status(500).json({ message: "Erreur serveur.", error: error.message });
-  }
-};
+// Les comptes sont créés par l'administrateur de l'hôpital (POST /api/admin-hopital/comptes),
+// qui envoie une invitation par email. Personne ne peut créer son compte seul.
+const register = (req, res) =>
+  res.status(403).json({
+    code: "INSCRIPTION_FERMEE",
+    message: "Les comptes sont créés par votre établissement de santé. Adressez-vous à son accueil.",
+  });
 
 // ══════════════════════════
 // LOGIN

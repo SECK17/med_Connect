@@ -47,7 +47,7 @@ const User = sequelize.define("User", {
     allowNull: true,
   },
   // true par défaut : les comptes existants et ceux créés par un admin sont considérés vérifiés.
-  // L'inscription publique (register) le met à false jusqu'au clic sur le lien reçu par email.
+  // false tant que l'adresse n'est pas confirmée : compte invité par l'hôpital (jusqu'au choix du mot de passe) ou ancien compte inscrit seul.
   email_verifie: {
     type: DataTypes.BOOLEAN,
     allowNull: false,
