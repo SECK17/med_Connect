@@ -48,6 +48,7 @@ node --test tests/auth.test.js
 | `premier-admin.test.js` | Le code administrateur ne crée que le tout premier admin, une seule fois, même avec des demandes simultanées |
 | `vercel.test.js` | Tâche quotidienne protégée par `CRON_SECRET`, fichiers envoyés puis relus via le module de stockage, limite de taille, compteurs anti brute-force partagés entre instances |
 | `etablissements.test.js` | Marque blanche : habillage selon l'adresse (sous-domaine, domaine propre, aperçu), seul l'habillage est public, logo vérifié (vraie image), manifeste d'installation au nom de l'établissement, gestion réservée au super admin |
+| `cloisonnement.test.js` | Marque blanche : deux établissements côte à côte (dont deux hôpitaux du même nom). Comptes séparés par établissement (même email possible), connexion et mot de passe oublié dans le bon établissement, annuaires filtrés, aucun rendez-vous / message / partage / réponse d'alerte entre établissements, admin d'hôpital limité au sien, super admin global |
 | `secrets.test.js` | Refus de démarrer avec un `JWT_SECRET` absent, ou en production avec un secret trop court ou laissé à sa valeur d'exemple (sans base de données) |
 
 ## Écrire un nouveau test

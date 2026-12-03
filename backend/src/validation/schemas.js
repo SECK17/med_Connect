@@ -162,6 +162,8 @@ const hopital = {
     ville: facultatif(100, 'La ville'),
     telephone: z.preprocess(versVide, telephone.optional()),
     adresse: facultatif(500, "L'adresse"),
+    // Établissement client (marque blanche) ; MedConnect par défaut. Ignoré en modification.
+    etablissement_id: z.preprocess(versVide, id('Établissement').optional()),
   }),
   creerAdmin: objet({
     nom: requis(100, 'Le nom'), email, password: motDePasse,

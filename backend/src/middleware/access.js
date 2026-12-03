@@ -4,8 +4,8 @@ const { supprimerFichierRecu } = require('../services/stockage');
 const DossierPartage = require('../models/DossierPartage');
 const RendezVous = require('../models/RendezVous');
 const AdminHopital = require('../models/AdminHopital');
-const Medecin = require('../models/Medecin');
 const AlerteSang = require('../models/AlerteSang');
+const { medecinsDeLHopital } = require('../services/cloisonnement');
 
 /**
  * Un médecin a accès au dossier d'un patient si le patient lui a partagé
@@ -87,11 +87,13 @@ const exigerMedecinSuitPatientBody = async (req, res, next) => {
 /** Profil AdminHopital de l'utilisateur connecté (ou null). */
 const profilAdminHopital = (userId) => AdminHopital.findOne({ where: { user_id: userId } });
 
-/** true si le médecin `medecinId` exerce dans l'hôpital `hopitalNom`. */
-const medecinDansHopital = async (medecinId, hopitalNom) => {
-  if (!medecinId || !hopitalNom) return false;
-  const m = await Medecin.findByPk(medecinId, { attributes: ['id', 'hopital'] });
-  return !!m && m.hopital === hopitalNom;
+/**
+ * true si le médecin `medecinId` exerce dans l'hôpital `hopitalNom` de l'établissement
+ * `etablissementId` (deux établissements peuvent avoir un hôpital du même nom).
+ */
+const medecinDansHopital = async (medecinId, hopitalNom, etablissementId) => {
+  if (!medecinId || !hopitalNom || !etablissementId) return false;
+  return (await medecinsDeLHopital(hopitalNom, etablissementId)).includes(medecinId);
 };
 
 /**

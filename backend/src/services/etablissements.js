@@ -6,7 +6,7 @@
 // Dans l'ordre :
 //   1. un domaine propre à l'établissement (ex. rdv.clinique-sahel.sn) ;
 //   2. un sous-domaine du domaine principal : <slug>.<DOMAINE_PRINCIPAL> (ex. sahel.medconnect.sn) ;
-//   3. ?etablissement=<slug> (aperçu et essais, tant qu'il n'y a pas de domaine) ;
+//   3. ?etablissement=<slug> ou en-tête X-Etablissement (aperçu et essais, tant qu'il n'y a pas de domaine) ;
 //   4. sinon l'établissement par défaut, « medconnect ».
 const { Op } = require('sequelize');
 const Etablissement = require('../models/Etablissement');
@@ -39,7 +39,10 @@ const resoudre = async (req) => {
       if (parSlug) return parSlug;
     }
   }
-  const demande = typeof req.query?.etablissement === 'string' ? req.query.etablissement.toLowerCase() : '';
+  // Aperçu (?etablissement=… ou en-tête X-Etablissement, envoyé par le site en mode aperçu)
+  const brut = typeof req.query?.etablissement === 'string' ? req.query.etablissement
+    : (typeof req.get === 'function' ? req.get('x-etablissement') : req.headers?.['x-etablissement']);
+  const demande = typeof brut === 'string' ? brut.trim().toLowerCase().slice(0, 40) : '';
   if (demande) {
     const parApercu = await actif({ slug: demande });
     if (parApercu) return parApercu;

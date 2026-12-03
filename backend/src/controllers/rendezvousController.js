@@ -4,6 +4,7 @@
 // des données et la traçabilité sont faits par les middlewares déclarés dans
 // routes/rendezvousRoutes.js, avant l'appel de ces fonctions.
 const { profilAdminHopital, medecinDansHopital } = require('../middleware/access');
+const { utilisateurDansEtablissement } = require('../services/cloisonnement');
 const { paginatedFindAll } = require('../utils/pagination');
 const RendezVous = require('../models/RendezVous');
 const Patient = require('../models/Patient');
@@ -110,7 +111,7 @@ const creer = async (req, res) => {
     }
 
     const medecin = await Medecin.findByPk(medecinId, { attributes: ['id', 'valide'] });
-    if (!medecin || !medecin.valide) {
+    if (!medecin || !medecin.valide || !(await utilisateurDansEtablissement(medecinId, req.user.etablissement_id))) {
       return res.status(404).json({ message: 'Médecin introuvable.' });
     }
 
@@ -174,10 +175,10 @@ const modifier = async (req, res) => {
     if (role === 'admin_hopital') {
       const profil = await profilAdminHopital(userId);
       if (!profil) return res.status(403).json({ message: 'Profil admin hôpital introuvable.' });
-      if (!(await medecinDansHopital(rendezvous.medecin_id, profil.hopital_nom))) {
+      if (!(await medecinDansHopital(rendezvous.medecin_id, profil.hopital_nom, req.user.etablissement_id))) {
         return res.status(403).json({ message: "Ce rendez-vous n'appartient pas à votre hôpital." });
       }
-      if (medecin_id && !(await medecinDansHopital(parseInt(medecin_id, 10), profil.hopital_nom))) {
+      if (medecin_id && !(await medecinDansHopital(parseInt(medecin_id, 10), profil.hopital_nom, req.user.etablissement_id))) {
         return res.status(403).json({ message: "Le médecin choisi n'exerce pas dans votre hôpital." });
       }
     }

@@ -3,7 +3,7 @@ const router = express.Router();
 // Identifiants d'URL numériques : 400 clair au lieu d'une erreur SQL
 const { verifierParamId } = require('../validation');
 ['id'].forEach(p => router.param(p, verifierParamId));
-const { authenticate, authorize } = require('../middleware/authenticate');
+const { authenticate, authorize, authentifierSiPresent } = require('../middleware/authenticate');
 const { valider } = require('../validation');
 const S = require('../validation/schemas');
 const {
@@ -19,13 +19,13 @@ const {
 } = require('../controllers/hopitalController');
 
 // GET /api/hopitaux — liste de tous les hôpitaux
-router.get('/', lister);
+router.get('/', authentifierSiPresent, lister);
 
 // GET /api/hopitaux/rdv-stats-all — stats RDV pour tous les hôpitaux (admin)
 router.get('/rdv-stats-all', authenticate, authorize('admin'), statistiquesRdvTous);
 
 // GET /api/hopitaux/:id — détail d'un hôpital
-router.get('/:id', detail);
+router.get('/:id', authentifierSiPresent, detail);
 
 // GET /api/hopitaux/:id/medecins — médecins inscrits dans cet hôpital (admin)
 router.get('/:id/medecins', authenticate, authorize('admin'), listerMedecins);

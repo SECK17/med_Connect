@@ -4,13 +4,18 @@
 // des données et la traçabilité sont faits par les middlewares déclarés dans
 // routes/demandeHopitalRoutes.js, avant l'appel de ces fonctions.
 const { paginatedFindAll } = require('../utils/pagination');
-const { DemandeHopital, Medecin, User } = require('../models');
+const { DemandeHopital, Medecin, User, Hopital } = require('../models');
+const { supprimerFichierRecu } = require('../services/stockage');
 
 // POST /api/demandes-hopital
 const creer = async (req, res) => {
   try {
     const { hopital_actuel, hopital_demande } = req.body;
     if (!hopital_demande) return res.status(400).json({ message: 'Hôpital demandé requis' });
+    if (!(await Hopital.count({ where: { nom: hopital_demande, etablissement_id: req.user.etablissement_id } }))) {
+      await supprimerFichierRecu(req.file);
+      return res.status(400).json({ message: 'Hôpital demandé introuvable.' });
+    }
 
     // Annuler toute demande en attente précédente
     await DemandeHopital.update(

@@ -34,47 +34,19 @@ const changerDisponibilite = async (req, res) => {
 };
 
 // GET /api/donneur/dashboard
+// Nombre de donneurs de l'établissement. Leurs noms, emails et téléphones ne sont plus renvoyés :
+// cette route est ouverte à tout utilisateur connecté (la page d'accueil du patient n'affiche
+// que le nombre). Les admins d'hôpital ont leur propre liste : GET /api/admin-hopital/donneurs.
 const tableauDeBord = async (req, res) => {
   try {
-    const donorCount = await User.count({ where: { role: "donneur" } });
-    const urgentRequests = 0;
-    const hospitalCount = 0;
-    const thisMonthDonations = 0;
-
-    const donneurs = await User.findAll({
-      where: { role: "donneur" },
-      include: [{ model: Patient, as: "profil_patient", attributes: ["groupeSanguin", "dateNaissance", "adresse"] }],
-      attributes: ["id", "nom", "email", "telephone", "role", "photo"],
-    });
-
-    const formattedDonors = donneurs.map((user) => ({
-      id: user.id,
-      name: user.nom,
-      email: user.email,
-      phone: user.telephone,
-      blood: user.profil_patient?.groupeSanguin || null,
-      age: user.profil_patient?.dateNaissance ? new Date().getFullYear() - new Date(user.profil_patient.dateNaissance).getFullYear() : null,
-      city: user.profil_patient?.adresse || "Non renseignée",
-      district: user.profil_patient?.adresse || "Non renseigné",
-      distance: "À déterminer",
-      lastDonation: "Aucun historique",
-      status: "Disponible",
-      sexe: "Non renseigné",
-      avatar: (user.nom || "D").charAt(0).toUpperCase(),
-    }));
-
+    const donorCount = await User.count({ where: { role: "donneur", etablissement_id: req.user.etablissement_id } });
     res.json({
-      stats: {
-        donorCount,
-        urgentRequests,
-        hospitalCount,
-        thisMonthDonations,
-      },
-      donneurs: formattedDonors,
+      stats: { donorCount, urgentRequests: 0, hospitalCount: 0, thisMonthDonations: 0 },
+      donneurs: [],
     });
   } catch (error) {
     console.error("Erreur donneur dashboard :", error);
-    res.status(500).json({ message: "Erreur serveur", error: error.message });
+    res.status(500).json({ message: "Erreur serveur" });
   }
 };
 

@@ -1,5 +1,6 @@
 // models/User.js
 const { DataTypes } = require("sequelize");
+const { crochetsEtablissement } = require('./etablissementParDefaut');
 const bcrypt = require("bcryptjs");
 const { sequelize } = require("../config/db");
 
@@ -13,10 +14,17 @@ const User = sequelize.define("User", {
     type: DataTypes.STRING(100),
     allowNull: false,
   },
+  // Unique PAR établissement, sans tenir compte des majuscules (index users_etablissement_email) :
+  // une même personne peut avoir un compte dans deux cliniques différentes.
   email: {
     type: DataTypes.STRING(150),
     allowNull: false,
-    unique: true,
+  },
+  // Établissement (clinique, hôpital client) auquel appartient le compte : toutes ses données
+  // restent dans cet établissement (voir services/cloisonnement.js).
+  etablissement_id: {
+    type: DataTypes.INTEGER,
+    allowNull: false,
   },
   password: {
     type: DataTypes.STRING(255),
@@ -56,6 +64,7 @@ const User = sequelize.define("User", {
   tableName: "users",
   timestamps: true,
   hooks: {
+    ...crochetsEtablissement,
     beforeCreate: async (user) => {
       if (user.password) {
         user.password = await bcrypt.hash(user.password, 10);

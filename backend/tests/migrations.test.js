@@ -79,7 +79,10 @@ describe('Base existante créée par l\'ancien sequelize.sync()', () => {
     await sequelize.sync();
     await sequelize.query(`
       DROP TABLE schema_migrations, refresh_tokens, journal_acces;
-      ALTER TABLE users DROP COLUMN email_verifie, DROP COLUMN token_version;
+      ALTER TABLE users DROP COLUMN email_verifie, DROP COLUMN token_version, DROP COLUMN etablissement_id;
+      ALTER TABLE hopitaux DROP COLUMN etablissement_id;
+      DROP TABLE etablissements;
+      ALTER TABLE users ADD CONSTRAINT users_email_key UNIQUE (email);
       DROP INDEX messages_destinataire_id_lu;
       DROP INDEX IF EXISTS push_subscriptions_user_id_endpoint;
       ALTER TABLE donneur_reponses DROP CONSTRAINT donneur_reponses_alerte_id_fkey,

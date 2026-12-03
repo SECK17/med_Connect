@@ -59,4 +59,21 @@ const authenticateFichier = async (req, res, next) => {
   }
 };
 
-module.exports = { authenticate, authenticateFichier, authorize };
+/**
+ * Comme authenticate, mais sans exiger de connexion : si un jeton valide est présent, req.user
+ * est rempli (l'annuaire montre alors l'établissement du compte), sinon la requête continue.
+ */
+const authentifierSiPresent = async (req, res, next) => {
+  try {
+    const token = req.headers.authorization?.split(' ')[1];
+    if (token) {
+      const { user } = await verifierJetonAcces(token);
+      if (user) req.user = user;
+    }
+    next();
+  } catch (error) {
+    next(error);
+  }
+};
+
+module.exports = { authenticate, authenticateFichier, authorize, authentifierSiPresent };

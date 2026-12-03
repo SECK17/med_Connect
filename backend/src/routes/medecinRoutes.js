@@ -4,7 +4,7 @@ const router = express.Router();
 // Identifiants d'URL numériques : 400 clair au lieu d'une erreur SQL
 const { verifierParamId } = require('../validation');
 ['id'].forEach(p => router.param(p, verifierParamId));
-const { authenticate, authorize } = require('../middleware/authenticate');
+const { authenticate, authorize, authentifierSiPresent } = require('../middleware/authenticate');
 const { valider } = require('../validation');
 const S = require('../validation/schemas');
 const {
@@ -18,13 +18,13 @@ const {
  * GET /api/medecins
  * Récupère la liste de tous les médecins
  */
-router.get('/', lister);
+router.get('/', authentifierSiPresent, lister);
 
 /**
  * GET /api/medecins/:id
  * Récupère le profil complet d'un médecin
  */
-router.get('/:id', detail);
+router.get('/:id', authentifierSiPresent, detail);
 
 /**
  * PUT /api/medecins/:id

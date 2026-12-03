@@ -6,6 +6,10 @@
 const { paginatedFindAll } = require('../utils/pagination');
 const { Op } = require('sequelize');
 const { sequelize, User, AdminHopital, Hopital, Patient, Medecin, RendezVous } = require('../models');
+const { filtreEtablissement, medecinsDeLHopital } = require('../services/cloisonnement');
+
+// Médecins de l'hôpital de l'admin connecté, dans SON établissement uniquement
+const mesMedecins = (req, profil) => medecinsDeLHopital(profil.hopital_nom, req.user.etablissement_id);
 
 // POST /api/admin-hopital
 const creer = async (req, res) => {
@@ -20,7 +24,16 @@ const creer = async (req, res) => {
     const hopital = await Hopital.findByPk(hopital_id, { transaction: t });
     if (!hopital) { await t.rollback(); return res.status(404).json({ message: 'Hôpital introuvable.' }); }
 
-    let existing = await User.findOne({ where: { email }, transaction: t });
+    // Le compte appartient à l'établissement de l'hôpital ; l'email y est unique (sans casse)
+    let existing = await User.findOne({
+      where: {
+        [Op.and]: [
+          sequelize.where(sequelize.fn('lower', sequelize.col('email')), String(email).trim().toLowerCase()),
+          { etablissement_id: hopital.etablissement_id },
+        ],
+      },
+      transaction: t,
+    });
     if (existing) {
       // Orphelin : admin_hopital sans profil AdminHopital → on le supprime pour recréer proprement
       if (existing.role === 'admin_hopital') {
@@ -37,7 +50,7 @@ const creer = async (req, res) => {
     }
 
     const user = await User.create(
-      { nom, email, password, telephone: telephone || '—', role: 'admin_hopital' },
+      { nom, email, password, telephone: telephone || '—', role: 'admin_hopital', etablissement_id: hopital.etablissement_id },
       { transaction: t }
     );
 
@@ -91,7 +104,7 @@ const listerDonneurs = async (req, res) => {
     const { groupe } = req.query;
 
     const donneurs = await User.findAll({
-      where: { role: 'donneur' },
+      where: { role: 'donneur', ...(await filtreEtablissement(req)) },
       include: [{ model: Patient, as: 'profil_patient', attributes: ['groupeSanguin','dateNaissance','adresse'] }],
       attributes: ['id','nom','email','telephone'],
     });
@@ -120,7 +133,7 @@ const listerMedecins = async (req, res) => {
     if (!profil) return res.status(403).json({ message: 'Profil admin introuvable.' });
 
     const medecins = await Medecin.findAll({
-      where: { hopital: profil.hopital_nom },
+      where: { id: await mesMedecins(req, profil) },
       include: [{ model: User, as: 'user', attributes: ['id', 'nom', 'email', 'telephone'] }],
     });
 
@@ -143,7 +156,8 @@ const validerMedecin = async (req, res) => {
   try {
     const profil = await AdminHopital.findOne({ where: { user_id: req.user.id } });
     if (!profil) return res.status(403).json({ message: 'Profil admin introuvable.' });
-    const medecin = await Medecin.findOne({ where: { id: req.params.id, hopital: profil.hopital_nom } });
+    const id = parseInt(req.params.id, 10);
+    const medecin = (await mesMedecins(req, profil)).includes(id) ? await Medecin.findByPk(id) : null;
     if (!medecin) return res.status(404).json({ message: 'Médecin introuvable dans votre hôpital.' });
     await medecin.update({ valide: true });
     res.json({ message: 'Médecin validé.' });
@@ -157,7 +171,8 @@ const rejeterMedecin = async (req, res) => {
   try {
     const profil = await AdminHopital.findOne({ where: { user_id: req.user.id } });
     if (!profil) return res.status(403).json({ message: 'Profil admin introuvable.' });
-    const medecin = await Medecin.findOne({ where: { id: req.params.id, hopital: profil.hopital_nom } });
+    const id = parseInt(req.params.id, 10);
+    const medecin = (await mesMedecins(req, profil)).includes(id) ? await Medecin.findByPk(id) : null;
     if (!medecin) return res.status(404).json({ message: 'Médecin introuvable dans votre hôpital.' });
     await medecin.update({ valide: false });
     res.json({ message: 'Médecin rejeté.' });
@@ -172,8 +187,7 @@ const listerRendezVous = async (req, res) => {
     const profil = await AdminHopital.findOne({ where: { user_id: req.user.id } });
     if (!profil) return res.status(403).json({ message: 'Profil admin introuvable.' });
 
-    const medecins = await Medecin.findAll({ where: { hopital: profil.hopital_nom } });
-    const medecinIds = medecins.map(m => m.id);
+    const medecinIds = await mesMedecins(req, profil);
     if (medecinIds.length === 0) return res.json([]);
 
     const rdvs = await RendezVous.findAll({
@@ -209,7 +223,7 @@ const transfererRendezVous = async (req, res) => {
       include: [{ model: Medecin, as: 'medecin' }],
     });
     if (!rdv) return res.status(404).json({ message: 'RDV introuvable.' });
-    if (rdv.medecin?.hopital !== profil.hopital_nom)
+    if (!(await mesMedecins(req, profil)).includes(rdv.medecin_id))
       return res.status(403).json({ message: 'Ce RDV n\'appartient pas à votre hôpital.' });
     if (rdv.statut !== 'en_attente')
       return res.status(400).json({ message: 'Ce RDV a déjà été traité.' });
@@ -231,7 +245,7 @@ const modifierStatutRendezVous = async (req, res) => {
       include: [{ model: Medecin, as: 'medecin' }],
     });
     if (!rdv) return res.status(404).json({ message: 'RDV introuvable.' });
-    if (rdv.medecin?.hopital !== profil.hopital_nom)
+    if (!(await mesMedecins(req, profil)).includes(rdv.medecin_id))
       return res.status(403).json({ message: 'Ce RDV n\'appartient pas à votre hôpital.' });
 
     const { statut } = req.body;
@@ -251,8 +265,7 @@ const listerPatients = async (req, res) => {
     const profil = await AdminHopital.findOne({ where: { user_id: req.user.id } });
     if (!profil) return res.status(403).json({ message: 'Profil admin introuvable.' });
 
-    const medecins = await Medecin.findAll({ where: { hopital: profil.hopital_nom } });
-    const medecinIds = medecins.map(m => m.id);
+    const medecinIds = await mesMedecins(req, profil);
     if (medecinIds.length === 0) return res.json([]);
 
     const rdvs = await RendezVous.findAll({

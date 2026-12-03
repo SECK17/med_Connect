@@ -1,8 +1,21 @@
 // Fenêtre de création ou de modification d'un hôpital.
+import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
+import { API_URL } from "../../../config.js";
 import { Building2, Plus, X, Loader2, CheckCircle } from "lucide-react";
 
 export default function ModaleHopital({ hopitalModal, setHopitalModal, hopitalForm, setHopitalForm, saveHopital, savingHop }) {
+  // Établissements clients (marque blanche) : un nouvel hôpital appartient à l'un d'eux
+  const [etablissements, setEtablissements] = useState([]);
+  const creation = hopitalModal?.mode === "create";
+  useEffect(() => {
+    if (!creation) return;
+    fetch(`${API_URL}/api/etablissements`, { headers: { Authorization: `Bearer ${sessionStorage.getItem("token")}` } })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((l) => setEtablissements(l.filter((e) => e.actif)))
+      .catch(() => setEtablissements([]));
+  }, [creation]);
+
   return (
     <AnimatePresence>
       {hopitalModal && (
@@ -48,6 +61,18 @@ export default function ModaleHopital({ hopitalModal, setHopitalModal, hopitalFo
                   ))}
                 </div>
               </div>
+              {creation && etablissements.length > 1 && (
+                <div>
+                  <label className="text-[11px] font-semibold text-gray-500 uppercase tracking-wide block mb-1">Établissement</label>
+                  <select value={hopitalForm.etablissement_id || ""}
+                    onChange={(e) => setHopitalForm((f) => ({ ...f, etablissement_id: e.target.value ? Number(e.target.value) : undefined }))}
+                    className="w-full h-10 px-3 bg-gray-50 border border-gray-200 rounded-xl text-[13px] focus:outline-none focus:border-indigo-400">
+                    <option value="">MedConnect (par défaut)</option>
+                    {etablissements.filter((e) => !e.parDefaut).map((e) => <option key={e.id} value={e.id}>{e.nom}</option>)}
+                  </select>
+                  <p className="text-[11px] text-gray-400 mt-1">Définitif : ses médecins, patients et admins appartiendront à cet établissement.</p>
+                </div>
+              )}
               <button onClick={saveHopital} disabled={savingHop || !hopitalForm.nom || !hopitalForm.ville}
                 className="w-full h-11 bg-indigo-950 hover:bg-indigo-900 disabled:opacity-50 text-white font-semibold rounded-xl flex items-center justify-center gap-2 transition-colors mt-1"
               >

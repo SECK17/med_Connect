@@ -9,6 +9,13 @@ avec son logo et sa couleur, reconnue par l'adresse web (`<identifiant>.<DOMAINE
 ou un domaine propre). Le super admin gère les établissements (menu « Établissements ») ;
 `?etablissement=<identifiant>` donne un aperçu avant d'avoir un domaine.
 
+Les données sont **cloisonnées** : chaque compte et chaque hôpital appartient à un
+établissement, et rien ne passe de l'un à l'autre (annuaires, rendez-vous, messages, partages,
+alertes de don de sang). Un email est unique *par établissement* : une personne suivie dans
+deux cliniques a deux comptes séparés. L'adresse du site choisit l'habillage et, pour la
+connexion, l'établissement où chercher le compte ; une fois connecté, c'est le compte qui
+décide (`backend/src/services/cloisonnement.js`).
+
 ## Fonctionnalités
 
 | Rôle | Ce qu'il peut faire |
@@ -196,6 +203,8 @@ Toutes les routes sont sous `/api` et, sauf l'authentification, exigent l'en-tê
 
 ## Sécurité
 
+- **Cloisonnement entre établissements** (marque blanche) : un compte ne voit et ne contacte
+  que des personnes de son établissement ; seul le super admin voit tous les établissements.
 - **Accès aux dossiers** : un patient ne voit que son dossier. Un médecin ne voit que celui
   des patients qu'il suit (rendez-vous ou dossier partagé). Un admin d'hôpital ne voit que
   son établissement. Ces règles sont centralisées dans `backend/src/middleware/access.js`.

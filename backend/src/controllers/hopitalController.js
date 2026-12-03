@@ -9,11 +9,13 @@ const Medecin  = require('../models/Medecin');
 const Patient  = require('../models/Patient');
 const User     = require('../models/User');
 const RendezVous = require('../models/RendezVous');
+const { filtreEtablissement, medecinsDeLHopital } = require('../services/cloisonnement');
+const Etablissement = require('../models/Etablissement');
 
 // GET /api/hopitaux
 const lister = async (req, res) => {
   try {
-    const hopitaux = await Hopital.findAll({ order: [['nom', 'ASC']] });
+    const hopitaux = await Hopital.findAll({ where: await filtreEtablissement(req), order: [['nom', 'ASC']] });
     res.json(hopitaux);
   } catch (err) {
     console.error('Erreur récupération hôpitaux:', err);
@@ -24,17 +26,23 @@ const lister = async (req, res) => {
 // GET /api/hopitaux/rdv-stats-all
 const statistiquesRdvTous = async (req, res) => {
   try {
-    const hopitaux    = await Hopital.findAll({ attributes: ['id', 'nom'] });
-    const allMedecins = await Medecin.findAll({ attributes: ['id', 'hopital'] });
+    const hopitaux    = await Hopital.findAll({ attributes: ['id', 'nom', 'etablissement_id'] });
+    const allMedecins = await Medecin.findAll({
+      attributes: ['id', 'hopital'],
+      include: [{ model: User, as: 'user', attributes: ['etablissement_id'] }],
+    });
 
+    // Un même nom d'hôpital peut exister dans deux établissements : on regroupe par les deux
+    const cle = (etab, nom) => `${etab}|${nom}`;
     const medByHop = {};
     allMedecins.forEach(m => {
-      if (!medByHop[m.hopital]) medByHop[m.hopital] = [];
-      medByHop[m.hopital].push(m.id);
+      const k = cle(m.user?.etablissement_id, m.hopital);
+      if (!medByHop[k]) medByHop[k] = [];
+      medByHop[k].push(m.id);
     });
 
     const results = await Promise.all(hopitaux.map(async h => {
-      const ids = medByHop[h.nom] || [];
+      const ids = medByHop[cle(h.etablissement_id, h.nom)] || [];
       if (ids.length === 0) return { hopital_id: h.id, total: 0, confirme: 0, en_attente: 0, annule: 0 };
       const [total, confirme, en_attente, annule] = await Promise.all([
         RendezVous.count({ where: { medecin_id: { [Op.in]: ids } } }),
@@ -54,7 +62,7 @@ const statistiquesRdvTous = async (req, res) => {
 // GET /api/hopitaux/:id
 const detail = async (req, res) => {
   try {
-    const hopital = await Hopital.findByPk(req.params.id);
+    const hopital = await Hopital.findOne({ where: { id: req.params.id, ...(await filtreEtablissement(req)) } });
     if (!hopital) return res.status(404).json({ message: 'Hôpital introuvable.' });
     res.json(hopital);
   } catch (err) {
@@ -70,7 +78,7 @@ const listerMedecins = async (req, res) => {
     if (!hopital) return res.status(404).json({ message: 'Hôpital introuvable.' });
 
     const medecins = await Medecin.findAll({
-      where: { hopital: hopital.nom },
+      where: { id: await medecinsDeLHopital(hopital.nom, hopital.etablissement_id) },
       include: [{ model: User, as: 'user', attributes: ['id', 'nom', 'email', 'telephone'] }],
     });
 
@@ -96,8 +104,7 @@ const listerPatients = async (req, res) => {
     if (!hopital) return res.status(404).json({ message: 'Hôpital introuvable.' });
 
     // 1. Médecins de cet hôpital
-    const medecins = await Medecin.findAll({ where: { hopital: hopital.nom }, attributes: ['id'] });
-    const medecinIds = medecins.map(m => m.id);
+    const medecinIds = await medecinsDeLHopital(hopital.nom, hopital.etablissement_id);
 
     if (medecinIds.length === 0) return res.json([]);
 
@@ -135,8 +142,7 @@ const statistiquesRdv = async (req, res) => {
     const hopital = await Hopital.findByPk(req.params.id);
     if (!hopital) return res.status(404).json({ message: 'Hôpital introuvable.' });
 
-    const medecins = await Medecin.findAll({ where: { hopital: hopital.nom }, attributes: ['id'] });
-    const medecinIds = medecins.map(m => m.id);
+    const medecinIds = await medecinsDeLHopital(hopital.nom, hopital.etablissement_id);
 
     if (medecinIds.length === 0) return res.json({ total: 0, en_attente: 0, transfere: 0, confirme: 0, annule: 0 });
 
@@ -157,9 +163,12 @@ const statistiquesRdv = async (req, res) => {
 // POST /api/hopitaux
 const creer = async (req, res) => {
   try {
-    const { nom, type, ville, telephone, adresse } = req.body;
+    const { nom, type, ville, telephone, adresse, etablissement_id } = req.body;
     if (!nom || !ville) return res.status(400).json({ message: 'Nom et ville requis.' });
-    const hop = await Hopital.create({ nom, type: type || 'Hôpital', ville, telephone, adresse });
+    if (etablissement_id && !(await Etablissement.count({ where: { id: etablissement_id } }))) {
+      return res.status(400).json({ message: 'Établissement introuvable.' });
+    }
+    const hop = await Hopital.create({ nom, type: type || 'Hôpital', ville, telephone, adresse, ...(etablissement_id && { etablissement_id }) });
     res.status(201).json(hop);
   } catch (err) {
     res.status(500).json({ message: 'Erreur serveur.', error: err.message });
@@ -185,7 +194,7 @@ const supprimer = async (req, res) => {
     const hop = await Hopital.findByPk(req.params.id);
     if (!hop) return res.status(404).json({ message: 'Hôpital introuvable.' });
 
-    const nbMedecins = await Medecin.count({ where: { hopital: hop.nom } });
+    const nbMedecins = (await medecinsDeLHopital(hop.nom, hop.etablissement_id)).length;
     if (nbMedecins > 0) {
       return res.status(400).json({
         message: `Impossible de supprimer : ${nbMedecins} médecin(s) sont rattachés à cet hôpital.`,

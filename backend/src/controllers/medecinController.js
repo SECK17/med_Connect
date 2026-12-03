@@ -6,12 +6,14 @@
 const { paginatedFindAll } = require('../utils/pagination');
 const { fn, col } = require('sequelize');
 const { User, Medecin, Evaluation } = require('../models');
+const { filtreEtablissement } = require('../services/cloisonnement');
 
 // GET /api/medecins
 const lister = async (req, res) => {
   try {
+    // Seulement les médecins de l'établissement (celui du compte, sinon celui de l'adresse)
     const medecins = await paginatedFindAll(req, res, User, {
-      where: { role: 'medecin' },
+      where: { role: 'medecin', ...(await filtreEtablissement(req)) },
       include: [
         {
           model: Medecin,
@@ -69,7 +71,8 @@ const detail = async (req, res) => {
   try {
     const { id } = req.params;
 
-    const medecin = await User.findByPk(id, {
+    const medecin = await User.findOne({
+      where: { id, ...(await filtreEtablissement(req)) },
       include: [
         {
           model: Medecin,

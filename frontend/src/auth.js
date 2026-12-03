@@ -11,6 +11,7 @@
 //  3. au chargement d'un onglet sans jeton, tente de reprendre la session via le cookie ;
 //  4. fournit deconnexion() qui révoque la session côté serveur.
 import { API_URL } from "./config.js";
+import { apercuActuel, CLE_APERCU } from "./etablissement.js";
 
 const fetchOriginal = window.fetch.bind(window);
 
@@ -42,6 +43,11 @@ const avecJeton = (headers, token) => {
   return h;
 };
 
+const avecEntete = (headers, nom, valeur) => {
+  if (headers instanceof Headers) { const h = new Headers(headers); h.set(nom, valeur); return h; }
+  return { ...(headers || {}), [nom]: valeur };
+};
+
 /** Expiration (ms) d'un JWT, ou 0 si illisible. */
 const expiration = (token) => {
   try {
@@ -62,8 +68,15 @@ const enregistrer = ({ token, user }) => {
   }
 };
 
-const terminerSession = () => {
+// Vide la session en gardant l'établissement affiché en aperçu (?etablissement=…)
+const viderSession = () => {
+  const apercu = sessionStorage.getItem(CLE_APERCU);
   sessionStorage.clear();
+  if (apercu) sessionStorage.setItem(CLE_APERCU, apercu);
+};
+
+const terminerSession = () => {
+  viderSession();
   if (!window.location.pathname.startsWith("/login")) window.location.assign("/login");
 };
 
@@ -93,7 +106,7 @@ export const deconnexion = async () => {
   } catch {
     /* hors ligne : on vide quand même la session locale */
   }
-  sessionStorage.clear();
+  viderSession();
 };
 
 /** Déconnexion de tous les appareils. */
@@ -107,7 +120,7 @@ export const deconnexionPartout = async () => {
   } catch {
     /* ignoré */
   }
-  sessionStorage.clear();
+  viderSession();
 };
 
 /** Jeton d'accès actuel (à lire au moment de l'utiliser, il change toutes les ~15 min). */
@@ -120,6 +133,9 @@ window.fetch = async (input, init = {}) => {
 
   // credentials: "include" pour que le navigateur envoie / enregistre le cookie de session
   const options = { ...init, credentials: init.credentials ?? "include" };
+  // Aperçu d'un établissement (sans domaine) : le serveur doit savoir lequel est affiché
+  const apercu = apercuActuel();
+  if (apercu) options.headers = avecEntete(options.headers, "X-Etablissement", apercu);
   const res = await fetchOriginal(input, options);
 
   const chemin = url.slice(API_URL.length).split("?")[0];

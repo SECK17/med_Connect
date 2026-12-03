@@ -51,10 +51,10 @@ const verifierJetonAcces = async (token) => {
   if (!decoded.id || decoded.purpose || typeof decoded.tv !== 'number') {
     return { erreur: 'TOKEN_INVALIDE' };
   }
-  const user = await User.findByPk(decoded.id, { attributes: ['id', 'nom', 'role', 'token_version'] });
+  const user = await User.findByPk(decoded.id, { attributes: ['id', 'nom', 'role', 'token_version', 'etablissement_id'] });
   if (!user || user.token_version !== decoded.tv) return { erreur: 'TOKEN_REVOQUE' };
   // Le rôle vient de la base : un changement de rôle s'applique immédiatement
-  return { user: { id: user.id, role: user.role, nom: user.nom } };
+  return { user: { id: user.id, role: user.role, nom: user.nom, etablissement_id: user.etablissement_id } };
 };
 
 // ── Jeton de rafraîchissement ────────────────────────────────

@@ -78,6 +78,7 @@ let compteur = 0;
  *   creerUtilisateur('patient')
  *   creerUtilisateur('medecin', { hopital: 'CHU de Fann' })
  *   creerUtilisateur('admin_hopital', { hopital: 'CHU de Fann' })
+ *   creerUtilisateur('patient', { etablissement_id: 2 })   (établissement client ; MedConnect par défaut)
  */
 const creerUtilisateur = async (role, opts = {}) => {
   const { User, Patient, Medecin, AdminHopital, Hopital } = charger().models;
@@ -89,6 +90,7 @@ const creerUtilisateur = async (role, opts = {}) => {
     telephone: '770000000',
     role,
     email_verifie: opts.email_verifie ?? true,
+    ...(opts.etablissement_id && { etablissement_id: opts.etablissement_id }),
   });
   if (role === 'patient' || role === 'donneur') {
     await Patient.create({ id: user.id, donneurDisponible: role === 'donneur' });
@@ -97,7 +99,7 @@ const creerUtilisateur = async (role, opts = {}) => {
     await Medecin.create({ id: user.id, valide: opts.valide ?? true, disponible: true, hopital: opts.hopital || null });
   }
   if (role === 'admin_hopital' && opts.hopital) {
-    const h = await Hopital.findOne({ where: { nom: opts.hopital } });
+    const h = await Hopital.findOne({ where: { nom: opts.hopital, etablissement_id: user.etablissement_id } });
     await AdminHopital.create({ user_id: user.id, hopital_id: h.id, hopital_nom: h.nom });
   }
   return { user, token: jeton(user) };

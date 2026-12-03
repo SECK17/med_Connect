@@ -14,7 +14,7 @@ const partager = async (req, res) => {
     const { medecin_id } = req.body;
     if (!medecin_id) return res.status(400).json({ message: 'medecin_id requis.' });
 
-    const medecin = await User.findOne({ where: { id: medecin_id, role: 'medecin' } });
+    const medecin = await User.findOne({ where: { id: medecin_id, role: 'medecin', etablissement_id: req.user.etablissement_id } });
     if (!medecin) return res.status(404).json({ message: 'Médecin introuvable.' });
 
     const [partage, created] = await DossierPartage.findOrCreate({

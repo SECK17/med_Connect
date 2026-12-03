@@ -14,7 +14,7 @@ import { API_URL } from "./config.js";
 export const MEDCONNECT = {
   slug: "medconnect", nom: "MedConnect", couleur: null, logo: null, marqueMedConnect: true,
 };
-const CLE_APERCU = "medconnect_apercu_etablissement";
+export const CLE_APERCU = "medconnect_apercu_etablissement";
 
 let actuel = MEDCONNECT;
 const abonnes = new Set();
@@ -111,6 +111,11 @@ export async function chargerEtablissement() {
   abonnes.forEach((fn) => fn());
   return actuel;
 }
+
+/** Identifiant de l'établissement affiché en aperçu (sans domaine), ou "". */
+export const apercuActuel = () => {
+  try { return sessionStorage.getItem(CLE_APERCU) || ""; } catch { return ""; }
+};
 
 /** L'établissement affiché (nom, logo, couleur). */
 export function useEtablissement() {

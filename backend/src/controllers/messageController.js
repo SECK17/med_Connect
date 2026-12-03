@@ -108,7 +108,7 @@ const envoyer = async (req, res) => {
     if (destinataire_id === req.user.id) {
       return res.status(400).json({ message: 'Vous ne pouvez pas vous écrire à vous-même.' });
     }
-    if (!(await User.count({ where: { id: destinataire_id } }))) {
+    if (!(await User.count({ where: { id: destinataire_id, etablissement_id: req.user.etablissement_id } }))) {
       return res.status(404).json({ message: 'Destinataire introuvable.' });
     }
     const msg = await Message.create({ expediteur_id: req.user.id, destinataire_id, contenu });

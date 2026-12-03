@@ -8,6 +8,9 @@ const User    = require("../models/User");
 const Patient = require("../models/Patient");
 const Medecin = require("../models/Medecin");
 const { sequelize } = require("../config/db");
+const { Op } = require("sequelize");
+const { etablissementDe } = require("../services/cloisonnement");
+const { idParDefaut } = require("../models/etablissementParDefaut");
 const tokens = require("../services/tokenService");
 const { ouvrirSession, revoquerTout } = tokens;
 const { sendBienvenue, sendResetPassword, sendVerificationEmail } = require("../services/emailService");
@@ -38,9 +41,16 @@ const envoyerLienVerification = (user) => {
   return sendVerificationEmail(user.email, user.nom, token).catch(() => {});
 };
 
-const trouverParEmail = (email) =>
+// Les comptes sont propres à chaque établissement (marque blanche) : un email désigne un compte
+// DANS un établissement. Comparaison insensible à la casse.
+const trouverParEmail = (email, etablissementId) =>
   User.findOne({
-    where: sequelize.where(sequelize.fn("lower", sequelize.col("email")), email),
+    where: {
+      [Op.and]: [
+        sequelize.where(sequelize.fn("lower", sequelize.col("email")), String(email).trim().toLowerCase()),
+        { etablissement_id: etablissementId },
+      ],
+    },
   });
 
 // ══════════════════════════
@@ -89,7 +99,7 @@ const resendVerification = async (req, res) => {
     const email = typeof req.body.email === "string" ? req.body.email.trim().toLowerCase() : "";
     if (!email) return res.status(400).json({ message: "Email requis." });
 
-    const user = await trouverParEmail(email);
+    const user = await trouverParEmail(email, await etablissementDe(req));
     if (user && !user.email_verifie) envoyerLienVerification(user);
     return res.status(200).json(reponse);
   } catch (error) {
@@ -113,7 +123,7 @@ const forgotPassword = async (req, res) => {
     if (!email) return res.status(400).json({ message: "Email requis." });
 
     // Comparaison insensible à la casse (les emails sont stockés tels que saisis)
-    const user = await trouverParEmail(email);
+    const user = await trouverParEmail(email, await etablissementDe(req));
     if (user) {
       const token = jwt.sign(
         { id: user.id, purpose: "reset" },
@@ -196,7 +206,9 @@ const register = async (req, res) => {
       return res.status(400).json({ message: "Le mot de passe doit contenir au moins 8 caractères." });
     }
 
-    const userExists = await trouverParEmail(email);
+    // Le compte est créé dans l'établissement de l'adresse du site
+    const etablissement_id = await etablissementDe(req);
+    const userExists = await trouverParEmail(email, etablissement_id);
     if (userExists) {
       return res.status(400).json({ message: "Cet email est déjà utilisé." });
     }
@@ -209,6 +221,7 @@ const register = async (req, res) => {
       telephone,
       role,
       email_verifie: false,
+      etablissement_id,
     });
 
     console.log("✅ User créé id:", user.id, "role:", user.role);
@@ -268,7 +281,8 @@ const login = async (req, res) => {
 
     // Même réponse, et même durée, que le compte existe ou non :
     // impossible de deviner quels emails sont inscrits.
-    const user = await trouverParEmail(email);
+    // Le compte est cherché dans l'établissement de l'adresse du site (comptes séparés par clinique)
+    const user = await trouverParEmail(email, await etablissementDe(req));
     const isMatch = await bcrypt.compare(password, user ? user.password : HASH_FACTICE);
     if (!user || !isMatch) {
       return res.status(400).json({ message: "Email ou mot de passe incorrect." });
@@ -334,8 +348,9 @@ const createFirstAdmin = async (req, res) => {
         replacements: { cle: VERROU_PREMIER_ADMIN }, transaction,
       });
       if (await User.count({ where: { role: "admin" }, transaction })) return { refus: 403 };
-      if (await trouverParEmail(email)) return { refus: 400 };
-      return { user: await User.create({ nom, email, password, telephone, role: "admin" }, { transaction }) };
+      const etablissement_id = await idParDefaut({ transaction });
+      if (await trouverParEmail(email, etablissement_id)) return { refus: 400 };
+      return { user: await User.create({ nom, email, password, telephone, role: "admin", etablissement_id }, { transaction }) };
     });
 
     if (resultat.refus === 403) {
@@ -381,7 +396,9 @@ const createAdmin = async (req, res) => {
       return res.status(400).json({ message: "Champs obligatoires manquants." });
     }
 
-    const userExists = await trouverParEmail(email);
+    // Les super admins appartiennent à l'établissement par défaut (la plateforme)
+    const etablissement_id = await idParDefaut();
+    const userExists = await trouverParEmail(email, etablissement_id);
     if (userExists) {
       return res.status(400).json({ message: "Cet email est déjà utilisé." });
     }
@@ -393,6 +410,7 @@ const createAdmin = async (req, res) => {
       password,
       telephone,
       role: "admin",
+      etablissement_id,
     });
 
     console.log("✅ Admin créé id:", user.id, "par admin id:", req.user.id);

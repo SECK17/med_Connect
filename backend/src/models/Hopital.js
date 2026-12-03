@@ -1,5 +1,6 @@
 const { DataTypes } = require('sequelize');
 const { sequelize } = require('../config/db');
+const { crochetsEtablissement } = require('./etablissementParDefaut');
 
 /**
  * Modèle Hopital
@@ -32,9 +33,15 @@ const Hopital = sequelize.define('Hopital', {
     type: DataTypes.STRING,
     allowNull: true,
   },
+  // Établissement client auquel appartient cet hôpital (marque blanche)
+  etablissement_id: {
+    type: DataTypes.INTEGER,
+    allowNull: false,
+  },
 }, {
   tableName: 'hopitaux',
   timestamps: true,
+  hooks: crochetsEtablissement,
 });
 
 module.exports = Hopital;

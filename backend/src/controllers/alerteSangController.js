@@ -56,6 +56,7 @@ const creer = async (req, res) => {
     try {
       const patientsCompatibles = await Patient.findAll({
         where: { groupeSanguin: { [Op.in]: groupes_donneurs }, donneurDisponible: true },
+        include: [{ model: User, as: 'user', attributes: [], where: { etablissement_id: req.user.etablissement_id }, required: true }],
         attributes: ['id', 'latitude', 'longitude'],
       });
       for (const p of patientsCompatibles) {
@@ -93,7 +94,7 @@ const listerPourPatient = async (req, res) => {
         statut: 'active',
         [Op.or]: [{ expire_at: null }, { expire_at: { [Op.gt]: now } }],
       },
-      include: [{ model: Hopital, as: 'hopital', attributes: ['telephone', 'adresse', 'ville'] }],
+      include: [{ model: Hopital, as: 'hopital', attributes: ['telephone', 'adresse', 'ville'], where: { etablissement_id: req.user.etablissement_id }, required: true }],
       order: [['created_at', 'DESC']],
     });
 
@@ -151,7 +152,7 @@ const listerPourDonneur = async (req, res) => {
         statut: 'active',
         [Op.or]: [{ expire_at: null }, { expire_at: { [Op.gt]: now2 } }],
       },
-      include: [{ model: Hopital, as: 'hopital', attributes: ['telephone', 'adresse', 'ville'] }],
+      include: [{ model: Hopital, as: 'hopital', attributes: ['telephone', 'adresse', 'ville'], where: { etablissement_id: req.user.etablissement_id }, required: true }],
       order: [['created_at', 'DESC']],
     });
 
@@ -179,7 +180,10 @@ const listerPourDonneur = async (req, res) => {
 // POST /api/alertes-sang/:id/repondre
 const repondre = async (req, res) => {
   try {
-    const alerte = await AlerteSang.findByPk(req.params.id, { attributes: ['id', 'statut'] });
+    const alerte = await AlerteSang.findByPk(req.params.id, {
+      attributes: ['id', 'statut'],
+      include: [{ model: Hopital, as: 'hopital', attributes: [], where: { etablissement_id: req.user.etablissement_id }, required: true }],
+    });
     if (!alerte) return res.status(404).json({ message: 'Alerte introuvable.' });
     if (alerte.statut !== 'active') return res.status(400).json({ message: "Cette alerte n'est plus active." });
     await DonneurReponse.findOrCreate({

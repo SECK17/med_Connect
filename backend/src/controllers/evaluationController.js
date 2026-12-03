@@ -4,6 +4,7 @@
 // des données et la traçabilité sont faits par les middlewares déclarés dans
 // routes/evaluationRoutes.js, avant l'appel de ces fonctions.
 const { Op } = require("sequelize");
+const { etablissementDe, utilisateurDansEtablissement } = require('../services/cloisonnement');
 const { Evaluation, RendezVous } = require("../models");
 
 // POST /api/evaluations
@@ -44,6 +45,9 @@ const creer = async (req, res) => {
 // GET /api/evaluations/medecin/:id
 const listerParMedecin = async (req, res) => {
   try {
+    if (!(await utilisateurDansEtablissement(parseInt(req.params.id, 10), await etablissementDe(req), { role: 'medecin' }))) {
+      return res.status(404).json({ message: 'Médecin introuvable.' });
+    }
     const evals = await Evaluation.findAll({ where: { medecin_id: req.params.id } });
     const total = evals.length;
     const moyenne = total
