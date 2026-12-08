@@ -33,7 +33,8 @@ describe("Teintes de la couleur de l'établissement", () => {
 describe("Chargement de l'habillage", () => {
   test("clinique : couleur, nom de l'onglet, logo et nom affichés", async () => {
     vi.spyOn(window, "fetch").mockResolvedValue(reponse({
-      slug: "sahel", nom: "Clinique du Sahel", couleur: "#0f766e", logo: "/api/etablissements/sahel/logo?v=1", marqueMedConnect: false,
+      slug: "sahel", nom: "Clinique du Sahel", couleur: "#0f766e", logo: "/api/etablissements/sahel/logo?v=1",
+      icone: "/api/etablissements/sahel/icone?v=1&taille=180", marqueMedConnect: false,
     }));
     const { chargerEtablissement } = await import("./etablissement.js");
     const { NomEtablissement, LogoEtablissement } = await import("./components/Marque.jsx");
@@ -41,7 +42,8 @@ describe("Chargement de l'habillage", () => {
 
     expect(document.title).toBe("Clinique du Sahel");
     expect(document.documentElement.style.getPropertyValue("--marque-600")).toBe("15 118 110");
-    expect(document.head.querySelector('link[rel="apple-touch-icon"]').getAttribute("href")).toContain("/api/etablissements/sahel/logo");
+    // Écran d'accueil de l'iPhone : l'icône carrée sur fond blanc, pas le logo brut
+    expect(document.head.querySelector('link[rel="apple-touch-icon"]').getAttribute("href")).toContain("/api/etablissements/sahel/icone");
 
     const { container } = render(<p><LogoEtablissement className="w-8" /> <NomEtablissement /></p>);
     expect(screen.getByText("Clinique du Sahel")).toBeInTheDocument();

@@ -7,13 +7,14 @@
   "functions": {
     "api/index.js": {
       "maxDuration": 30,
-      "includeFiles": "backend/src/**"
+      "includeFiles": "{backend/src/**,frontend/dist/index.html}"
     }
   },
   "rewrites": [
     { "source": "/api/:chemin*", "destination": "/api" },
     { "source": "/uploads/:chemin*", "destination": "/api" },
     { "source": "/manifest.webmanifest", "destination": "/api" },
+    { "source": "/:chemin*", "has": [{ "type": "query", "key": "etablissement" }], "destination": "/api" },
     { "source": "/:chemin*", "destination": "/index.html" }
   ],
   "crons": [

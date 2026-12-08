@@ -4,7 +4,7 @@ const multer = require('multer');
 const { authenticate, authorize } = require('../middleware/authenticate');
 const { valider, verifierParamId } = require('../validation');
 const S = require('../validation/schemas');
-const { courant, logo, lister, detail, creer, modifier, ajouterHopital, envoyerLogo } = require('../controllers/etablissementController');
+const { courant, logo, icone, lister, detail, creer, modifier, ajouterHopital, envoyerLogo } = require('../controllers/etablissementController');
 
 const router = express.Router();
 router.param('id', verifierParamId);
@@ -23,6 +23,8 @@ const uploadLogo = multer({
 router.get('/courant', courant);
 // GET /api/etablissements/:slug/logo — l'image du logo
 router.get('/:slug/logo', valider({ params: S.etablissement.slug }), logo);
+// GET /api/etablissements/:slug/icone — icône carrée sur fond blanc (écran d'accueil du téléphone)
+router.get('/:slug/icone', valider({ params: S.etablissement.slug }), icone);
 
 // ── Super admin ──
 router.get('/', authenticate, authorize('admin'), lister);

@@ -100,6 +100,24 @@ app.get('/manifest.webmanifest', require('./controllers/etablissementController'
 // Tâche quotidienne (Vercel Cron) : nettoyage des sessions, du journal et des compteurs
 app.use('/api/taches',           require('./routes/tacheRoutes'));
 
+// Pages du site en aperçu d'une clinique (?etablissement=…) : envoyées déjà habillées à son nom
+// et à son logo, pour que le téléphone installe l'application avec la bonne icône
+// (vercel.json n'envoie ici que les pages qui ont ce paramètre).
+app.use(async (req, res, next) => {
+  if (req.method !== 'GET' || !req.query.etablissement || req.path.startsWith('/api/') || req.path.startsWith('/uploads/')) return next();
+  try {
+    const { resoudre, PAR_DEFAUT } = require('./services/etablissements');
+    const { habiller, pageDuSite } = require('./services/pageEtablissement');
+    const html = await pageDuSite();
+    if (!html) return next();
+    const e = await resoudre(req);
+    res.set('Cache-Control', 'no-cache');
+    res.type('html').send(e && e.slug !== PAR_DEFAUT ? habiller(html, e) : html);
+  } catch (err) {
+    next(err);
+  }
+});
+
 app.get('/', (req, res) => {
   res.json({ message: 'Serveur MedConnect opérationnel ✓' });
 });

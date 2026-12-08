@@ -54,12 +54,17 @@ const resoudre = async (req) => {
 const urlLogo = (e) =>
   e.logo ? `/api/etablissements/${e.slug}/logo?v=${new Date(e.updated_at).getTime()}` : null;
 
+// Icône carrée sur fond blanc pour l'écran d'accueil du téléphone (fabriquée à partir du logo)
+const urlIcone = (e, params = '') =>
+  e.logo ? `/api/etablissements/${e.slug}/icone?v=${new Date(e.updated_at).getTime()}${params}` : null;
+
 /** Ce que le navigateur reçoit : uniquement l'habillage, rien de confidentiel. */
 const versPublic = (e) => ({
   slug: e.slug,
   nom: e.nom,
   couleur: e.couleur || null,
   logo: urlLogo(e),
+  icone: urlIcone(e, '&taille=180'),
   marqueMedConnect: e.slug === PAR_DEFAUT,
 });
 
@@ -83,4 +88,4 @@ const lienSite = (e, chemin, params = {}) => {
   return `${racine}${chemin}${q ? `?${q}` : ''}`;
 };
 
-module.exports = { resoudre, versPublic, urlLogo, lienSite, PAR_DEFAUT, RESERVES, slugDuSousDomaine, normaliserHote };
+module.exports = { resoudre, versPublic, urlLogo, urlIcone, lienSite, PAR_DEFAUT, RESERVES, slugDuSousDomaine, normaliserHote };

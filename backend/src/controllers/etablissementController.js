@@ -6,7 +6,7 @@ const { sequelize, Etablissement, Hopital, User, AdminHopital } = require('../mo
 const { compteParEmail } = require('../services/cloisonnement');
 const { envoyerInvitation, motDePasseProvisoire } = require('../services/invitations');
 const stockage = require('../services/stockage');
-const { resoudre, versPublic, urlLogo, PAR_DEFAUT, RESERVES } = require('../services/etablissements');
+const { resoudre, versPublic, urlLogo, urlIcone, PAR_DEFAUT, RESERVES } = require('../services/etablissements');
 
 const COULEUR_DEFAUT = '#1d4ed8';
 
@@ -41,15 +41,53 @@ const logo = async (req, res) => {
   }
 };
 
+// GET /api/etablissements/:slug/icone?taille=512[&masque=1] — icône de l'écran d'accueil.
+// Le logo tel quel s'affiche mal sur un téléphone : sa transparence devient noire et, s'il n'est
+// pas carré, il est rogné. On le centre donc, entier, sur un carré blanc avec une marge
+// (plus grande en « masque » : Android peut découper l'icône en cercle).
+const TAILLES_ICONE = new Set([180, 192, 512]);
+const icone = async (req, res) => {
+  try {
+    const e = await Etablissement.findOne({ where: { slug: req.params.slug, actif: true } });
+    if (!e?.logo) return res.status(404).json({ message: 'Logo introuvable.' });
+    const fichier = await stockage.lire('logos', e.logo);
+    if (!fichier) return res.status(404).json({ message: 'Logo introuvable.' });
+    const taille = TAILLES_ICONE.has(Number(req.query.taille)) ? Number(req.query.taille) : 512;
+    const interieur = Math.round(taille * (req.query.masque ? 0.62 : 0.8));
+
+    let sharp;
+    try { sharp = require('sharp'); } catch { sharp = null; }
+    if (!sharp) return res.redirect(urlLogo(e)); // outil d'image indisponible : le logo tel quel
+
+    const source = fichier.chemin || fichier.contenu;
+    const logoReduit = await sharp(source)
+      .resize(interieur, interieur, { fit: 'contain', background: { r: 255, g: 255, b: 255, alpha: 0 } })
+      .png()
+      .toBuffer();
+    const image = await sharp({ create: { width: taille, height: taille, channels: 3, background: '#ffffff' } })
+      .composite([{ input: logoReduit, gravity: 'center' }])
+      .png()
+      .toBuffer();
+    res.set('Cache-Control', 'public, max-age=86400, s-maxage=86400');
+    res.set('Content-Security-Policy', "default-src 'none'");
+    res.type('image/png').send(image);
+  } catch (err) {
+    console.error('Erreur icône établissement:', err);
+    res.status(500).json({ message: 'Erreur serveur.' });
+  }
+};
+
 // GET /manifest.webmanifest — installation sur téléphone, au nom et au logo de l'établissement
 const manifeste = async (req, res) => {
   try {
     const e = await resoudre(req);
     const nom = e?.nom || 'MedConnect';
-    const lien = urlLogo(e || {});
-    const typeLogo = e?.logo && /\.jpe?g$/i.test(e.logo) ? 'image/jpeg' : e?.logo && /\.webp$/i.test(e.logo) ? 'image/webp' : 'image/png';
-    const icons = lien
-      ? [{ src: lien, sizes: '512x512', type: typeLogo, purpose: 'any' }]
+    const icons = e?.logo
+      ? [
+        { src: urlIcone(e, '&taille=192'), sizes: '192x192', type: 'image/png', purpose: 'any' },
+        { src: urlIcone(e, '&taille=512'), sizes: '512x512', type: 'image/png', purpose: 'any' },
+        { src: urlIcone(e, '&taille=512&masque=1'), sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+      ]
       : [
         { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
         { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
@@ -68,7 +106,8 @@ const manifeste = async (req, res) => {
       // Identifiant propre à chaque clinique en aperçu : le téléphone l'installe comme une
       // application distincte de MedConnect (sinon il les confond).
       id: `/${apercu}`,
-      start_url: `/${apercu}`,
+      // En aperçu, départ sur /login : page envoyée par le serveur déjà au nom de la clinique
+      start_url: apercu ? `/login${apercu}` : '/',
       scope: '/',
       display: 'standalone',
       orientation: 'portrait',
@@ -279,4 +318,4 @@ const envoyerLogo = async (req, res) => {
   }
 };
 
-module.exports = { courant, logo, manifeste, lister, detail, creer, modifier, ajouterHopital, envoyerLogo, deconnecterEtablissement };
+module.exports = { courant, logo, icone, manifeste, lister, detail, creer, modifier, ajouterHopital, envoyerLogo, deconnecterEtablissement };

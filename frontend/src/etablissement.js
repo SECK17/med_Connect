@@ -98,7 +98,8 @@ function appliquerEnTete(e, apercu) {
   if (e.logo) {
     for (const el of document.head.querySelectorAll('link[rel="icon"]')) el.remove();
     const icone = lien("icon"); icone.type = ""; icone.href = e.logo;
-    lien("apple-touch-icon").href = e.logo;
+    // Écran d'accueil de l'iPhone : icône carrée sur fond blanc (le logo brut y deviendrait noir)
+    lien("apple-touch-icon").href = e.icone || e.logo;
   }
   // Le manifeste (nom et icône de l'application installée) suit l'établissement de l'adresse ;
   // en aperçu, on lui transmet l'identifiant demandé.
@@ -114,7 +115,11 @@ export async function chargerEtablissement() {
     if (res.ok) {
       const e = await res.json();
       // Les adresses de logo sont relatives à l'API
-      actuel = { ...MEDCONNECT, ...e, logo: e.logo ? `${API_URL}${e.logo}` : null };
+      actuel = {
+        ...MEDCONNECT, ...e,
+        logo: e.logo ? `${API_URL}${e.logo}` : null,
+        icone: e.icone ? `${API_URL}${e.icone}` : null,
+      };
     }
   } catch {
     /* serveur injoignable : on garde MedConnect */
