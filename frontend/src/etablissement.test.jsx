@@ -60,6 +60,38 @@ describe("Chargement de l'habillage", () => {
     expect(document.head.querySelector('link[rel="manifest"]').getAttribute("href")).toBe("/manifest.webmanifest?etablissement=sahel");
   });
 
+  test("application installée sur le téléphone : elle reste celle de la clinique d'un lancement à l'autre", async () => {
+    const standalone = (actif) => { window.matchMedia = (q) => ({ matches: actif && q.includes("standalone") }); };
+    const sahel = () => reponse({ slug: "sahel", nom: "Clinique du Sahel", couleur: null, logo: null, marqueMedConnect: false });
+    try {
+      standalone(true);
+      // 1er lancement (adresse de départ du manifeste)
+      window.history.replaceState(null, "", "/?etablissement=sahel");
+      vi.spyOn(window, "fetch").mockResolvedValue(sahel());
+      await (await import("./etablissement.js")).chargerEtablissement();
+
+      // Relancée plus tard sans le paramètre (ex. depuis une notification), session vidée
+      sessionStorage.clear();
+      vi.resetModules();
+      window.history.replaceState(null, "", "/dashboard/admin-hopital/accueil");
+      const fetch = vi.spyOn(window, "fetch").mockResolvedValue(sahel());
+      await (await import("./etablissement.js")).chargerEtablissement();
+      expect(fetch.mock.calls.at(-1)[0]).toMatch(/\?etablissement=sahel$/);
+
+      // Dans le navigateur (pas l'application installée), rien n'est imposé
+      sessionStorage.clear();
+      vi.resetModules();
+      standalone(false);
+      const f2 = vi.spyOn(window, "fetch").mockResolvedValue(sahel());
+      await (await import("./etablissement.js")).chargerEtablissement();
+      expect(f2.mock.calls.at(-1)[0]).toMatch(/\/courant$/);
+    } finally {
+      delete window.matchMedia;
+      localStorage.clear();
+      sessionStorage.clear();
+    }
+  });
+
   test("serveur injoignable : MedConnect par défaut, sans erreur", async () => {
     vi.spyOn(window, "fetch").mockRejectedValue(new TypeError("Failed to fetch"));
     const { chargerEtablissement } = await import("./etablissement.js");

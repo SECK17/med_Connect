@@ -65,7 +65,9 @@ const manifeste = async (req, res) => {
         ? 'Votre santé, connectée : rendez-vous, dossier médical, messagerie et don de sang.'
         : `${nom} : rendez-vous, dossier médical et messagerie.`,
       lang: 'fr',
-      id: '/',
+      // Identifiant propre à chaque clinique en aperçu : le téléphone l'installe comme une
+      // application distincte de MedConnect (sinon il les confond).
+      id: `/${apercu}`,
       start_url: `/${apercu}`,
       scope: '/',
       display: 'standalone',

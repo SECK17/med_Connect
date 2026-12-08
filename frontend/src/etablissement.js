@@ -19,11 +19,24 @@ export const CLE_APERCU = "medconnect_apercu_etablissement";
 let actuel = MEDCONNECT;
 const abonnes = new Set();
 
-/** Identifiant demandé en aperçu (?etablissement=…), gardé pendant la visite. */
+const appliInstallee = () =>
+  window.matchMedia?.("(display-mode: standalone)").matches || window.navigator.standalone === true;
+
+/**
+ * Identifiant demandé en aperçu (?etablissement=…), gardé pendant la visite.
+ * Dans l'application installée sur le téléphone, il est aussi gardé d'un lancement à l'autre :
+ * l'application d'une clinique reste celle de la clinique, même ouverte depuis une notification.
+ */
 function apercuDemande() {
   try {
     const p = new URLSearchParams(window.location.search).get("etablissement");
-    if (p) sessionStorage.setItem(CLE_APERCU, p.toLowerCase());
+    if (p) {
+      sessionStorage.setItem(CLE_APERCU, p.toLowerCase());
+      if (appliInstallee()) localStorage.setItem(CLE_APERCU, p.toLowerCase());
+    } else if (!sessionStorage.getItem(CLE_APERCU) && appliInstallee()) {
+      const garde = localStorage.getItem(CLE_APERCU);
+      if (garde) sessionStorage.setItem(CLE_APERCU, garde);
+    }
     return sessionStorage.getItem(CLE_APERCU) || "";
   } catch {
     return "";
