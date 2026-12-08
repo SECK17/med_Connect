@@ -113,7 +113,7 @@ export default function VueEnsemble({ adminNom, stats, loading, users, setSectio
             </div>
             <div className="text-[11px] text-amber-600">Ces comptes ne peuvent pas se connecter tant qu'ils ne sont pas validés.</div>
           </div>
-          <button onClick={() => setSection("validations")}
+          <button onClick={() => setSection("users")}
             className="flex items-center gap-1 text-[12px] font-semibold text-amber-700 hover:text-amber-900 whitespace-nowrap"
           >
             Voir <ChevronRight size={13} />

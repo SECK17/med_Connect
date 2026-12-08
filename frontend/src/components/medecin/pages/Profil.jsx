@@ -4,7 +4,6 @@ import { Phone, Mail, Save, Pencil, Camera, Lock, CheckCircle2, AlertCircle, Loa
 import { API_URL } from "../../../config.js";
 import DeconnexionPartout from "../../DeconnexionPartout.jsx";
 import { signalerErreur } from "../../../utils/erreurs.js";
-import { erreurTailleFichier } from "../../../utils/fichiers-taille.js";
 import { ANNEE_MIN, ANNEE_MAX, DEFAULT } from "./profil/constantes.js";
 import InfosGenerales from "./profil/InfosGenerales";
 import InfosMedicales from "./profil/InfosMedicales";
@@ -23,15 +22,8 @@ export default function MedecinProfil() {
   const [photo,   setPhoto]   = useState(() => localStorage.getItem("medconnect_medecin_photo") || null);
 
   // Changement d'hôpital
-  const [hopitalPending,    setHopitalPending]    = useState(null);
-  const [showHopitalChange, setShowHopitalChange] = useState(false);
-  const [newHopital,        setNewHopital]        = useState("");
-  const [hopitalFile,       setHopitalFile]       = useState(null);
-  const [hopitalFileName,   setHopitalFileName]   = useState("");
-  const [savingHopital,     setSavingHopital]     = useState(false);
 
   const fileRef      = useRef();
-  const hopitalFileRef = useRef();
 
   const token  = sessionStorage.getItem("token");
   const userId = sessionStorage.getItem("userId");
@@ -56,17 +48,6 @@ export default function MedecinProfil() {
           };
           setProfile(data);
           setDraft(data);
-        }
-      } catch (err) { signalerErreur(err); }
-
-      // Charger la demande en attente depuis le backend
-      try {
-        const rDem = await fetch(`${API_URL}/api/demandes-hopital/moi`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (rDem.ok) {
-          const dem = await rDem.json();
-          if (dem) setHopitalPending(dem);
         }
       } catch (err) { signalerErreur(err); }
 
@@ -121,55 +102,6 @@ export default function MedecinProfil() {
       localStorage.setItem("medconnect_medecin_photo", ev.target.result);
     };
     reader.readAsDataURL(f);
-  };
-
-  const onHopitalFile = (e) => {
-    const f = e.target.files[0];
-    if (!f) return;
-    setHopitalFile(f);
-    setHopitalFileName(f.name);
-  };
-
-  const submitHopitalChange = async () => {
-    if (!newHopital) return;
-    if (!hopitalFile) return setError("Veuillez joindre un document justificatif.");
-    const t = erreurTailleFichier(hopitalFile);
-    if (t) return setError(t);
-    setSavingHopital(true);
-    try {
-      const fd = new FormData();
-      fd.append("hopital_actuel",  profile.hopital || "");
-      fd.append("hopital_demande", newHopital);
-      fd.append("justificatif",    hopitalFile);
-
-      const res = await fetch(`${API_URL}/api/demandes-hopital`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
-        body: fd,
-      });
-      if (!res.ok) { const d = await res.json(); throw new Error(d.message); }
-      const demande = await res.json();
-      setHopitalPending(demande);
-      setShowHopitalChange(false);
-      setNewHopital("");
-      setHopitalFile(null);
-      setHopitalFileName("");
-      showSaved("Demande de changement envoyée — en attente de validation.");
-    } catch (err) {
-      setError(err.message || "Erreur lors de l'envoi");
-    } finally {
-      setSavingHopital(false);
-    }
-  };
-
-  const annulerDemandeHopital = async () => {
-    try {
-      await fetch(`${API_URL}/api/demandes-hopital/moi`, {
-        method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
-      });
-    } catch (err) { signalerErreur(err); }
-    setHopitalPending(null);
   };
 
   const p   = edit ? draft : profile;
@@ -268,7 +200,7 @@ export default function MedecinProfil() {
       <InfosMedicales profile={profile} edit={edit} p={p} set={set} />
 
       {/* Hôpital d'exercice */}
-      <HopitalExercice hopitalPending={hopitalPending} annulerDemandeHopital={annulerDemandeHopital} edit={edit} p={p} profile={profile} set={set} showHopitalChange={showHopitalChange} setShowHopitalChange={setShowHopitalChange} setNewHopital={setNewHopital} setHopitalFile={setHopitalFile} setHopitalFileName={setHopitalFileName} newHopital={newHopital} hopitalFileRef={hopitalFileRef} hopitalFileName={hopitalFileName} onHopitalFile={onHopitalFile} submitHopitalChange={submitHopitalChange} savingHopital={savingHopital} hopitalFile={hopitalFile} />
+      <HopitalExercice hopital={p.hopital} />
 
       {/* Boutons save/cancel */}
       <AnimatePresence>

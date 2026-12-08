@@ -111,6 +111,34 @@ describe('Suivi des établissements', () => {
   });
 });
 
+describe("Gestion d'un hôpital depuis la fiche de l'établissement", () => {
+  test("renommer : ses médecins et ses administrateurs suivent le nouveau nom", async () => {
+    const hop = await M.Hopital.findOne({ where: { nom: HOPITAL.nom } });
+    const login = await request(app).post('/api/auth/login').set('Host', HOTE_SAHEL).send({ email: ADMIN.email, password: 'sahel-admin-1' });
+    const adminSahel = { token: login.body.token };
+    const dr = await post(adminSahel, '/api/admin-hopital/comptes', { role: 'medecin', nom: 'Dr Sahel', email: 'dr@sahel.sn', telephone: '770000001' });
+    assert.equal(dr.status, 201, dr.body.message);
+
+    const res = await en(superAdmin, request(app).put(`/api/hopitaux/${hop.id}`)).send({ ...HOPITAL, nom: 'Sahel Plateau', telephone: '338001122' });
+    assert.equal(res.status, 200, res.body.message);
+    assert.equal((await M.Medecin.findByPk(dr.body.user.id)).hopital, 'Sahel Plateau');
+    assert.equal((await M.AdminHopital.findOne({ where: { hopital_id: hop.id } })).hopital_nom, 'Sahel Plateau');
+    // L'admin voit toujours son médecin
+    const meds = await get(adminSahel, '/api/admin-hopital/medecins');
+    assert.ok(meds.body.some((m) => m.email === 'dr@sahel.sn' || m.user?.email === 'dr@sahel.sn'), JSON.stringify(meds.body).slice(0, 200));
+    // La fiche donne adresse et téléphone (formulaire « Modifier »)
+    const fiche = await get(superAdmin, `/api/etablissements/${sahel.id}`);
+    assert.equal(fiche.body.hopitaux[0].telephone, '338001122');
+  });
+
+  test("renommer avec le nom d'un autre hôpital du même établissement : refusé", async () => {
+    const annexe = await M.Hopital.create({ nom: 'Annexe Sahel', ville: 'Dakar', etablissement_id: sahel.id });
+    const res = await en(superAdmin, request(app).put(`/api/hopitaux/${annexe.id}`)).send({ nom: 'Sahel Plateau' });
+    assert.equal(res.status, 409);
+    await annexe.destroy();
+  });
+});
+
 describe('Connexion du super admin', () => {
   test("depuis l'adresse ou l'aperçu d'une clinique", async () => {
     const surClinique = await request(app).post('/api/auth/login').set('Host', HOTE_SAHEL)

@@ -60,14 +60,21 @@ const icone = async (req, res) => {
     if (!sharp) return res.redirect(urlLogo(e)); // outil d'image indisponible : le logo tel quel
 
     const source = fichier.chemin || fichier.contenu;
-    const logoReduit = await sharp(source)
-      .resize(interieur, interieur, { fit: 'contain', background: { r: 255, g: 255, b: 255, alpha: 0 } })
-      .png()
-      .toBuffer();
-    const image = await sharp({ create: { width: taille, height: taille, channels: 3, background: '#ffffff' } })
-      .composite([{ input: logoReduit, gravity: 'center' }])
-      .png()
-      .toBuffer();
+    let image;
+    try {
+      const logoReduit = await sharp(source)
+        .resize(interieur, interieur, { fit: 'contain', background: { r: 255, g: 255, b: 255, alpha: 0 } })
+        .png()
+        .toBuffer();
+      image = await sharp({ create: { width: taille, height: taille, channels: 3, background: '#ffffff' } })
+        .composite([{ input: logoReduit, gravity: 'center' }])
+        .png()
+        .toBuffer();
+    } catch (err) {
+      // Logo illisible par l'outil d'image : le téléphone reçoit le logo tel quel plutôt qu'aucune icône
+      console.warn(`Icône de ${e.slug} : logo illisible (${err.message}), logo servi tel quel.`);
+      return res.redirect(urlLogo(e));
+    }
     res.set('Cache-Control', 'public, max-age=86400, s-maxage=86400');
     res.set('Content-Security-Policy', "default-src 'none'");
     res.type('image/png').send(image);
@@ -241,7 +248,7 @@ const detail = async (req, res) => {
       ...versAdmin(e),
       stats: (await statistiques()).get(e.id),
       hopitaux: hopitaux.map((h) => ({
-        id: h.id, nom: h.nom, type: h.type, ville: h.ville,
+        id: h.id, nom: h.nom, type: h.type, ville: h.ville, adresse: h.adresse, telephone: h.telephone,
         admins: (h.admins || []).filter((a) => a.user).map((a) => ({
           id: a.id, userId: a.user.id, nom: a.user.nom, email: a.user.email,
           telephone: a.user.telephone, actif: a.user.email_verifie !== false,

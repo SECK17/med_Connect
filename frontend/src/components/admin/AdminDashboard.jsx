@@ -11,26 +11,20 @@ import useToast from "./hooks/useToast";
 import useUtilisateurs from "./hooks/useUtilisateurs";
 import useHopitaux from "./hooks/useHopitaux";
 import useAlertesSang from "./hooks/useAlertesSang";
-import useDemandes from "./hooks/useDemandes";
 import useJournal from "./hooks/useJournal";
 import VueEnsemble from "./sections/VueEnsemble";
 import Utilisateurs from "./sections/Utilisateurs";
-import Validations from "./sections/Validations";
-import Hopitaux from "./sections/Hopitaux";
 import DonSang from "./sections/DonSang";
-import Demandes from "./sections/Demandes";
 import JournalAcces from "./sections/JournalAcces";
 import Etablissements from "./sections/Etablissements";
 import Toast from "./modales/Toast";
-import ModaleHopital from "./modales/ModaleHopital";
-import ModaleRejetDemande from "./modales/ModaleRejetDemande";
 import ModaleRejetCompte from "./modales/ModaleRejetCompte";
 import ModaleSuppressionCompte from "./modales/ModaleSuppressionCompte";
 
 // Barre du bas sur téléphone (le menu latéral n'apparaît qu'à partir de 1024 px)
-const COURTS = { overview: "Accueil", users: "Comptes", hopitaux: "Hôpitaux", demandes: "Demandes", journal: "Journal" };
+const COURTS = { overview: "Accueil", etablissements: "Cliniques", users: "Comptes", don_sang: "Sang", journal: "Journal" };
 const ONGLETS = NAV.map(({ key, ...n }) => ({ cle: key, ...n, court: COURTS[key] }));
-const PRINCIPAUX = ["overview", "users", "hopitaux", "demandes"];
+const PRINCIPAUX = ["overview", "etablissements", "users", "don_sang"];
 
 /* ── Composant principal ───────────────────────────────────── */
 export default function AdminDashboard() {
@@ -47,12 +41,10 @@ export default function AdminDashboard() {
   const { showToast } = etatToast;
   const etatUtilisateurs = useUtilisateurs({ token, showToast });
   const { fetchUsers, stats } = etatUtilisateurs;
-  const etatHopitaux = useHopitaux({ token, showToast });
-  const { fetchHopitaux, fetchHopitalAdmins, fetchHopitauxRdvStats, hopitaux } = etatHopitaux;
+  const etatHopitaux = useHopitaux({ token });
+  const { fetchHopitaux, fetchHopitalAdmins } = etatHopitaux;
   const etatAlertes = useAlertesSang({ token });
   const { fetchAllAlertes } = etatAlertes;
-  const etatDemandes = useDemandes({ token, showToast });
-  const { fetchDemandes, demandeFilter, demandes } = etatDemandes;
   // Journal des accès aux dossiers : chargé seulement quand la section est affichée
   const etatJournal = useJournal({ token, actif: section === "journal" });
 
@@ -66,21 +58,11 @@ export default function AdminDashboard() {
     fetchUsers();
     fetchHopitaux();
     fetchHopitalAdmins();
-    fetchHopitauxRdvStats();
   }, []);
 
   useEffect(() => {
-    if (section === "hopitaux") {
-      if (hopitaux.length === 0) fetchHopitaux();
-      fetchHopitalAdmins();
-    }
-    if (section === "demandes") fetchDemandes(demandeFilter);
     if (section === "don_sang") fetchAllAlertes();
   }, [section]);
-
-  useEffect(() => {
-    if (section === "demandes") fetchDemandes(demandeFilter);
-  }, [demandeFilter]);
 
   /* Horloge formatée */
   const hh = String(time.getHours()).padStart(2, "0");
@@ -135,9 +117,6 @@ export default function AdminDashboard() {
                 {badge === true && stats.pendingMedecins > 0 && (
                   <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-amber-400 rounded-full border-2 border-indigo-950 group-hover:hidden" />
                 )}
-                {badge === "demandes" && demandes.filter(d => d.statut === "en_attente").length > 0 && (
-                  <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-rose-400 rounded-full border-2 border-indigo-950 group-hover:hidden" />
-                )}
               </div>
 
               <div className="flex-1 flex items-center justify-between overflow-hidden opacity-0 group-hover:opacity-100 transition-all duration-200 delay-75 whitespace-nowrap">
@@ -147,11 +126,6 @@ export default function AdminDashboard() {
                 {badge === true && stats.pendingMedecins > 0 && (
                   <span className="bg-amber-400 text-indigo-950 text-[10px] font-bold px-1.5 py-0.5 rounded-full ml-2">
                     {stats.pendingMedecins}
-                  </span>
-                )}
-                {badge === "demandes" && demandes.filter(d => d.statut === "en_attente").length > 0 && (
-                  <span className="bg-rose-400 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full ml-2">
-                    {demandes.filter(d => d.statut === "en_attente").length}
                   </span>
                 )}
               </div>
@@ -218,7 +192,7 @@ export default function AdminDashboard() {
           <div className="flex items-center gap-2">
             {stats.pendingMedecins > 0 && (
               <button
-                onClick={() => setSection("validations")}
+                onClick={() => setSection("users")}
                 className="flex items-center gap-2 bg-amber-50 border border-amber-200 text-amber-700 text-[12px] font-semibold px-3 py-1.5 rounded-xl hover:bg-amber-100 transition-colors"
               >
                 <AlertCircle size={13} className="text-amber-500" />
@@ -256,31 +230,10 @@ export default function AdminDashboard() {
             )}
 
             {/* ────────────────────────────────
-                VALIDATIONS
-            ──────────────────────────────── */}
-            {section === "validations" && (
-              <Validations key="validations" {...etatUtilisateurs} />
-            )}
-
-            {/* ────────────────────────────────
-                HÔPITAUX
-            ──────────────────────────────── */}
-            {section === "hopitaux" && (
-              <Hopitaux key="hopitaux" {...etatHopitaux} {...etatUtilisateurs} />
-            )}
-
-            {/* ────────────────────────────────
                 DON DE SANG GLOBAL
             ──────────────────────────────── */}
             {section === "don_sang" && (
               <DonSang key="don_sang" {...etatAlertes} />
-            )}
-
-            {/* ────────────────────────────────
-                DEMANDES HÔPITAL
-            ──────────────────────────────── */}
-            {section === "demandes" && (
-              <Demandes key="demandes" {...etatDemandes} />
             )}
 
             {section === "journal" && (
@@ -298,12 +251,6 @@ export default function AdminDashboard() {
       {/* ══ Toast ══ */}
       <Toast {...etatToast} />
 
-      {/* ══ Modal Hôpital (Créer / Modifier) ══ */}
-      <ModaleHopital {...etatHopitaux} />
-
-      {/* ══ Modal Rejeter Demande ══ */}
-      <ModaleRejetDemande {...etatDemandes} />
-
       {/* ══ Modal Rejeter ══ */}
       <ModaleRejetCompte {...etatUtilisateurs} />
 
@@ -316,8 +263,7 @@ export default function AdminDashboard() {
         actif={section}
         onChoisir={setSection}
         badges={{
-          validations: stats.pendingMedecins,
-          demandes: demandes.filter(d => d.statut === "en_attente").length,
+          users: stats.pendingMedecins,
         }}
         masquerA="lg"
         titre="Administration"

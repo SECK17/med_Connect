@@ -1,15 +1,12 @@
 // Constantes de l'espace administrateur (menu, rôles, état des services, dates).
-import { Users, Heart, LayoutDashboard, UserCheck, Server, Database, Wifi, Building2, ArrowRightLeft, ShieldCheck, Store } from "lucide-react";
+import { Users, Heart, LayoutDashboard, Server, Database, Wifi, ShieldCheck, Store } from "lucide-react";
 
 export const NAV = [
   { key: "overview",    label: "Vue d'ensemble",   icon: LayoutDashboard },
-  { key: "users",       label: "Utilisateurs",     icon: Users },
-  { key: "validations", label: "Validations",      icon: UserCheck, badge: true },
-  { key: "hopitaux",    label: "Hôpitaux",         icon: Building2 },
-  { key: "demandes",    label: "Demandes hôpital", icon: ArrowRightLeft, badge: "demandes" },
+  { key: "etablissements", label: "Établissements", icon: Store },
+  { key: "users",       label: "Utilisateurs",     icon: Users, badge: true },
   { key: "don_sang",    label: "Don de sang",      icon: Heart },
   { key: "journal",     label: "Journal d'accès",  icon: ShieldCheck },
-  { key: "etablissements", label: "Établissements", icon: Store },
 ];
 
 export const ROLE_CFG = {

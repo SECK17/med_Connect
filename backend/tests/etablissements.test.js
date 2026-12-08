@@ -4,9 +4,8 @@ const { test, describe, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const request = require('supertest');
 
-// Petite image PNG valide (1×1 pixel)
-const PNG = Buffer.from('89504e470d0a1a0a0000000d4948445200000001000000010806000000'
-  + '1f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082', 'hex');
+// Vraie image PNG (4×2 pixels, fond transparent) : comme un logo réel, plus large que haut
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAYAAAB/qH1jAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEklEQVR4nGM4wcDAgIxROCABAHPCBkEqbKlfAAAAAElFTkSuQmCC', 'base64');
 
 let app, admin, patient, sahel;
 before(async () => {
@@ -64,7 +63,7 @@ describe("Habillage selon l'adresse", () => {
   test('adresse inconnue : MedConnect par défaut', async () => {
     const res = await courant('medconnectsn.vercel.app');
     assert.equal(res.status, 200);
-    assert.deepEqual(res.body, { slug: 'medconnect', nom: 'MedConnect', couleur: null, logo: null, marqueMedConnect: true });
+    assert.deepEqual(res.body, { slug: 'medconnect', nom: 'MedConnect', couleur: null, logo: null, icone: null, marqueMedConnect: true });
   });
 
   test('sous-domaine, domaine propre et aperçu ?etablissement=', async () => {
@@ -80,7 +79,7 @@ describe("Habillage selon l'adresse", () => {
 
   test("seul l'habillage est public : ni domaines, ni identifiant interne", async () => {
     const res = await courant('sahel.medconnect.sn');
-    assert.deepEqual(Object.keys(res.body).sort(), ['couleur', 'logo', 'marqueMedConnect', 'nom', 'slug']);
+    assert.deepEqual(Object.keys(res.body).sort(), ['couleur', 'icone', 'logo', 'marqueMedConnect', 'nom', 'slug']);
   });
 
   test('un établissement désactivé ne s\'affiche plus', async () => {
@@ -110,6 +109,18 @@ describe('Logo et installation sur téléphone', () => {
     assert.equal(image.status, 200);
     assert.equal(image.headers['content-type'], 'image/png');
     assert.deepEqual(image.body, PNG);
+
+    // Icône de l'écran d'accueil : carrée, sur fond blanc opaque, fabriquée à partir du logo
+    assert.match(body.icone, /^\/api\/etablissements\/sahel\/icone\?v=\d+&taille=180$/);
+    const icone = await request(app).get(body.icone).buffer(true).parse((r, cb) => {
+      const m = []; r.on('data', (c) => m.push(c)); r.on('end', () => cb(null, Buffer.concat(m)));
+    });
+    assert.equal(icone.status, 200);
+    assert.equal(icone.headers['content-type'], 'image/png');
+    const meta = await require('sharp')(icone.body).metadata();
+    assert.deepEqual([meta.width, meta.height], [180, 180]);
+    const coin = await require('sharp')(icone.body).extract({ left: 0, top: 0, width: 1, height: 1 }).removeAlpha().raw().toBuffer();
+    assert.deepEqual([...coin], [255, 255, 255], 'coin blanc, pas transparent (sinon noir sur iPhone)');
   });
 
   test("le manifeste d'installation porte le nom, la couleur et le logo de l'établissement", async () => {
@@ -118,7 +129,14 @@ describe('Logo et installation sur téléphone', () => {
     const m = JSON.parse(sahelM.text);
     assert.equal(m.name, 'Clinique du Sahel');
     assert.equal(m.theme_color, '#0f766e');
-    assert.match(m.icons[0].src, /\/api\/etablissements\/sahel\/logo/);
+    assert.deepEqual(m.icons.map((i) => [i.sizes, i.purpose]), [['192x192', 'any'], ['512x512', 'any'], ['512x512', 'maskable']]);
+    assert.match(m.icons[0].src, /\/api\/etablissements\/sahel\/icone\?v=\d+&taille=192$/);
+    assert.match(m.icons[2].src, /&taille=512&masque=1$/);
+    assert.equal(m.start_url, '/');
+    // Aperçu : application distincte de MedConnect, qui démarre sur la connexion de la clinique
+    const apercu = JSON.parse((await request(app).get('/manifest.webmanifest?etablissement=sahel').set('Host', 'medconnectsn.vercel.app')).text);
+    assert.equal(apercu.id, '/?etablissement=sahel');
+    assert.equal(apercu.start_url, '/login?etablissement=sahel');
 
     const defaut = JSON.parse((await request(app).get('/manifest.webmanifest').set('Host', 'medconnectsn.vercel.app')).text);
     assert.equal(defaut.name, 'MedConnect');

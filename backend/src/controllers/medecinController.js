@@ -109,11 +109,11 @@ const modifier = async (req, res) => {
       return res.status(404).json({ message: 'Médecin introuvable.' });
     }
 
-    // Un médecin ne change pas d'hôpital lui-même : il passe par une demande
-    // validée par l'admin (/api/demandes-hopital). Renvoyer la valeur actuelle reste permis.
+    // Un médecin ne change pas d'hôpital lui-même : c'est l'administrateur de son établissement
+    // qui gère ses médecins. Renvoyer la valeur actuelle reste permis.
     if (req.user.role === 'medecin' && hopital && hopital !== (medecin.hopital || '')) {
       return res.status(403).json({
-        message: "Pour changer d'hôpital, faites une demande de changement depuis votre profil.",
+        message: "Pour changer d'hôpital, adressez-vous à l'administrateur de votre établissement.",
       });
     }
 

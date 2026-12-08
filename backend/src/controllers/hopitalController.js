@@ -11,6 +11,7 @@ const User     = require('../models/User');
 const RendezVous = require('../models/RendezVous');
 const { filtreEtablissement, medecinsDeLHopital } = require('../services/cloisonnement');
 const Etablissement = require('../models/Etablissement');
+const AdminHopital = require('../models/AdminHopital');
 
 // GET /api/hopitaux
 const lister = async (req, res) => {
@@ -181,7 +182,20 @@ const modifier = async (req, res) => {
     const hop = await Hopital.findByPk(req.params.id);
     if (!hop) return res.status(404).json({ message: 'Hôpital introuvable.' });
     const { nom, type, ville, telephone, adresse } = req.body;
-    await hop.update({ nom, type, ville, telephone, adresse });
+    const ancienNom = hop.nom;
+    if (nom !== ancienNom && await Hopital.findOne({ where: { nom, etablissement_id: hop.etablissement_id, id: { [Op.ne]: hop.id } } })) {
+      return res.status(409).json({ message: 'Un autre hôpital porte déjà ce nom dans cet établissement.' });
+    }
+    // Les médecins et les administrateurs sont rattachés à l'hôpital par son nom :
+    // un changement de nom les suit, sinon ils perdraient leur hôpital.
+    await Hopital.sequelize.transaction(async (transaction) => {
+      await hop.update({ nom, type, ville, telephone, adresse }, { transaction });
+      if (nom !== ancienNom) {
+        const medecins = await medecinsDeLHopital(ancienNom, hop.etablissement_id);
+        if (medecins.length) await Medecin.update({ hopital: nom }, { where: { id: medecins }, transaction });
+        await AdminHopital.update({ hopital_nom: nom }, { where: { hopital_id: hop.id }, transaction });
+      }
+    });
     res.json(hop);
   } catch (err) {
     res.status(500).json({ message: 'Erreur serveur.', error: err.message });
