@@ -14,17 +14,19 @@ import useAlertesSang from "./hooks/useAlertesSang";
 import useJournal from "./hooks/useJournal";
 import VueEnsemble from "./sections/VueEnsemble";
 import Utilisateurs from "./sections/Utilisateurs";
+import Hopitaux from "./sections/Hopitaux";
 import DonSang from "./sections/DonSang";
 import JournalAcces from "./sections/JournalAcces";
 import Etablissements from "./sections/Etablissements";
 import Toast from "./modales/Toast";
+import ModaleHopital from "./modales/ModaleHopital";
 import ModaleRejetCompte from "./modales/ModaleRejetCompte";
 import ModaleSuppressionCompte from "./modales/ModaleSuppressionCompte";
 
 // Barre du bas sur téléphone (le menu latéral n'apparaît qu'à partir de 1024 px)
-const COURTS = { overview: "Accueil", etablissements: "Cliniques", users: "Comptes", don_sang: "Sang", journal: "Journal" };
+const COURTS = { overview: "Accueil", etablissements: "Cliniques", users: "Comptes", hopitaux: "Hôpitaux", don_sang: "Sang", journal: "Journal" };
 const ONGLETS = NAV.map(({ key, ...n }) => ({ cle: key, ...n, court: COURTS[key] }));
-const PRINCIPAUX = ["overview", "etablissements", "users", "don_sang"];
+const PRINCIPAUX = ["overview", "etablissements", "users", "hopitaux"];
 
 /* ── Composant principal ───────────────────────────────────── */
 export default function AdminDashboard() {
@@ -41,8 +43,8 @@ export default function AdminDashboard() {
   const { showToast } = etatToast;
   const etatUtilisateurs = useUtilisateurs({ token, showToast });
   const { fetchUsers, stats } = etatUtilisateurs;
-  const etatHopitaux = useHopitaux({ token });
-  const { fetchHopitaux, fetchHopitalAdmins } = etatHopitaux;
+  const etatHopitaux = useHopitaux({ token, showToast });
+  const { fetchHopitaux, fetchHopitalAdmins, fetchHopitauxRdvStats, hopitaux } = etatHopitaux;
   const etatAlertes = useAlertesSang({ token });
   const { fetchAllAlertes } = etatAlertes;
   // Journal des accès aux dossiers : chargé seulement quand la section est affichée
@@ -58,9 +60,14 @@ export default function AdminDashboard() {
     fetchUsers();
     fetchHopitaux();
     fetchHopitalAdmins();
+    fetchHopitauxRdvStats();
   }, []);
 
   useEffect(() => {
+    if (section === "hopitaux") {
+      if (hopitaux.length === 0) fetchHopitaux();
+      fetchHopitalAdmins();
+    }
     if (section === "don_sang") fetchAllAlertes();
   }, [section]);
 
@@ -230,6 +237,13 @@ export default function AdminDashboard() {
             )}
 
             {/* ────────────────────────────────
+                HÔPITAUX
+            ──────────────────────────────── */}
+            {section === "hopitaux" && (
+              <Hopitaux key="hopitaux" {...etatHopitaux} {...etatUtilisateurs} />
+            )}
+
+            {/* ────────────────────────────────
                 DON DE SANG GLOBAL
             ──────────────────────────────── */}
             {section === "don_sang" && (
@@ -250,6 +264,9 @@ export default function AdminDashboard() {
 
       {/* ══ Toast ══ */}
       <Toast {...etatToast} />
+
+      {/* ══ Modal Hôpital (Créer / Modifier) ══ */}
+      <ModaleHopital {...etatHopitaux} />
 
       {/* ══ Modal Rejeter ══ */}
       <ModaleRejetCompte {...etatUtilisateurs} />
