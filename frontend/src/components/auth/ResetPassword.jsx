@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "motion/react";
 import { Lock, KeyRound, AlertCircle, CheckCircle, ArrowLeft } from "lucide-react";
 import { API_URL } from "../../config.js";
+import { deconnexion } from "../../auth.js";
 import { LogoEtablissement, NomEtablissement } from "../Marque.jsx";
 
 const inputClass =
@@ -36,6 +37,9 @@ export default function ResetPassword({ invitation = false }) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.message);
       setSuccess(data.message);
+      // Un autre compte était ouvert dans ce navigateur (ex. le super admin) : on le ferme pour
+      // que la connexion se fasse avec le compte qui vient d'être activé.
+      if (sessionStorage.getItem("token")) await deconnexion();
       setTimeout(() => navigate("/login"), 2500);
     } catch (err) {
       setError(err.message || "Erreur lors de la réinitialisation.");

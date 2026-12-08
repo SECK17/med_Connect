@@ -43,6 +43,7 @@ import NotFound from "./components/NotFound.jsx";
 import PortailDonSang from "./components/public/PortailDonSang.jsx";
 import BandeauErreur from "./components/BandeauErreur.jsx";
 import BandeauInstallation from "./components/BandeauInstallation.jsx";
+import { apercuActuel } from "./etablissement.js";
 
 // ─────────────────────────────────────────────
 // Guard pages publiques : redirige si déjà connecté
@@ -52,6 +53,9 @@ function PublicRoute({ children }) {
   const role  = sessionStorage.getItem("role");
 
   if (!token) return children;
+  // Super admin en aperçu d'une clinique (?etablissement=…) : il voit les pages de la clinique
+  // (connexion…) au lieu d'être renvoyé vers son espace.
+  if (role === "admin" && apercuActuel()) return children;
   if (role === "admin")        return <Navigate to="/dashboard" replace />;
   if (role === "admin_hopital") return <Navigate to="/dashboard/admin-hopital/accueil" replace />;
   if (role === "medecin")      return <Navigate to="/dashboard/medecin/accueil" replace />;
@@ -72,6 +76,7 @@ function PrivateRoute({ children, allowedRole }) {
   // Mauvais rôle → renvoie vers son propre dashboard
   if (allowedRole && role !== allowedRole) {
     if (role === "admin")    return <Navigate to="/dashboard" replace />;
+    if (role === "admin_hopital") return <Navigate to="/dashboard/admin-hopital/accueil" replace />;
     if (role === "medecin")  return <Navigate to="/dashboard/medecin/accueil" replace />;
     if (role === "patient")  return <Navigate to="/dashboard/patient/accueil" replace />;
     if (role === "donneur")  return <Navigate to="/dashboard/donneur/accueil" replace />;
@@ -94,8 +99,10 @@ export default function App() {
         <Route path="/register"     element={<Navigate to="/login" replace />} />
         <Route path="/create-admin" element={<CreateAdmin />} />
         <Route path="/forgot-password" element={<PublicRoute><ForgotPassword /></PublicRoute>} />
-        <Route path="/reset-password"  element={<PublicRoute><ResetPassword /></PublicRoute>} />
-        <Route path="/activer-compte"  element={<PublicRoute><ResetPassword invitation /></PublicRoute>} />
+        {/* Liens reçus par email : toujours affichés, même si un autre compte est ouvert dans ce
+            navigateur (cette session est fermée une fois le mot de passe choisi). */}
+        <Route path="/reset-password"  element={<ResetPassword />} />
+        <Route path="/activer-compte"  element={<ResetPassword invitation />} />
         <Route path="/verify-email"    element={<VerifyEmail />} />
         {/* Portail public MedConnect : besoins en sang et inscription des donneurs */}
         <Route path="/don-de-sang"     element={<PortailDonSang />} />

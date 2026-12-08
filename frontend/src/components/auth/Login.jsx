@@ -17,6 +17,8 @@ export default function Login() {
   const navigate = useNavigate();
   // Message transmis par la page précédente (ex. « déconnecté de tous vos appareils »)
   const messageInfo = useLocation().state?.message;
+  // Super admin qui regarde la page de connexion d'une clinique (aperçu) en restant connecté
+  const superAdminEnApercu = !!sessionStorage.getItem("token") && sessionStorage.getItem("role") === "admin";
 
   const renvoyerLien = async () => {
     setRenvoi("");
@@ -57,6 +59,7 @@ export default function Login() {
       sessionStorage.setItem("userId", data.user.id);
 
       if (data.user.role === "admin")        navigate("/dashboard");
+      else if (data.user.role === "admin_hopital") navigate("/dashboard/admin-hopital/accueil");
       else if (data.user.role === "medecin") navigate("/dashboard/medecin/accueil");
       else if (data.user.role === "donneur") navigate("/dashboard/donneur/don-sang");
       else                                   navigate("/dashboard/patient/accueil");
@@ -128,6 +131,16 @@ export default function Login() {
 
           <h2 className="text-3xl font-extrabold text-gray-900 mb-1 tracking-tight">Connexion</h2>
           <p className="text-gray-400 text-sm mb-8">Accédez à votre espace santé</p>
+
+          {superAdminEnApercu && (
+            <div className="flex items-start gap-3 px-4 py-3 rounded-xl mb-6 text-[13px] border bg-amber-50 border-amber-200 text-amber-800">
+              <Info size={16} className="flex-shrink-0 mt-0.5" />
+              <div>
+                Aperçu : vous êtes connecté en super admin. Vous connecter ici avec un compte de la clinique
+                remplacera votre session. <Link to="/dashboard" className="font-semibold underline">Retour à mon espace</Link>
+              </div>
+            </div>
+          )}
 
           {/* Information (après une redirection) */}
           {messageInfo && !error && (
